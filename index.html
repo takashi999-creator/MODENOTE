@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MODENOTE</title>
-<meta name="claude:search" content="カレンダーとTODOを中心にした手帳アプリ「MODENOTE（モードノート）」。仕事・遊び・家族・恋人・推しなどのモードを切り替え、色とアイコンで分け、モードごとにパスワードをかけられる。日付を開くとその日の予定にメモ、資料リンク、写真や動画、録音、議事録、夫婦ゲンカと仲直りの記録、推しリスト（推しごとの予定と誕生日）、趣味の記録（買った物の金額、見た野鳥の場所・鳴き声など）、予定のお知らせ、スマホのカレンダーへの書き出しとGoogleカレンダーからの読み込みと予定の重ね表示（読むだけ）、飲み会の会計（割り勘・集金）、PDF・Word・Excelなどのファイルをまとめて保存し、その場で開ける。スマホとPCのどちらでも使えるプランナー、スケジュール帳。">
+<meta name="claude:search" content="カレンダーとTODOを中心にした手帳アプリ「MODENOTE（モードノート）」。仕事・遊び・家族・恋人・推しなどのモードを切り替え、色とアイコンで分け、モードごとにパスワードをかけられる。日付を開くとその日の予定にメモ、資料リンク、写真や動画、録音、議事録、夫婦ゲンカと仲直りの記録、推しリスト（推しごとの予定と誕生日、公式サイトや最新情報の検索、発売日やライブの予定へのワンタップ追加）、趣味の記録（買った物の金額、見た野鳥の場所・鳴き声など）、予定のお知らせ、スマホのカレンダーへの書き出しとGoogleカレンダーからの読み込みと予定の重ね表示（読むだけ）、飲み会の会計（割り勘・集金）、PDF・Word・Excelなどのファイルをまとめて保存し、その場で開ける。スマホとPCのどちらでも使えるプランナー、スケジュール帳。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -231,6 +231,11 @@ dialog h3{margin:0;font-size:22px}dialog h4{margin:10px 0 0;font-size:16px}
 .gsec{margin-top:10px}.grow{display:flex;align-items:center;gap:10px;padding:6px 0 6px 10px;border-left:3px dashed var(--c);margin-bottom:6px}
 .gt{flex:none;font-size:13px;font-weight:700;white-space:nowrap;min-width:3.2em}.gn{flex:1;display:grid;font-size:15px}.gn small{font-size:12px;color:var(--mu)}
 @media(max-width:600px){.gev{height:5px;background:transparent;border:1px dashed var(--c);box-shadow:none}}
+.opanel{margin-top:10px;border-top:3px solid var(--c);padding-top:8px}
+.onext{margin:0 0 8px;font-size:15px}.onext b{color:var(--c)}
+.olinks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.olinks a,.olinks button{display:inline-grid;place-items:center;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--ln);background:var(--pa);color:var(--ink);font-size:14px;text-decoration:none}
+.olinks a::after{content:" ↗";color:var(--mu);font-size:12px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--pa);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
 #toast.on{opacity:1}
 </style>
@@ -458,9 +463,9 @@ function secSetup(){
 /* 追加・編集 */
 const choices=()=>hidden(view)?[modeOf(view)]:S.modes.filter(m=>!isLocked(m)||unlocked.has(m.id));
 const defMode=()=>view==='all'?(choices()[0]?.id||'work'):view;
-function editor(src,kind){
+function editor(src,kind,preset){
   const isNew=!src,mode=defMode();
-  const it=src?clone(src):{id:uid(),kind:kind||'event',mode,title:'',date:sel,time:'',memo:'',links:[],photos:[],files:[],done:false,only:mode==='love'};
+  const it=src?clone(src):{id:uid(),kind:kind||'event',mode,title:'',date:sel,time:'',memo:'',links:[],photos:[],files:[],done:false,only:mode==='love',...(preset||{})};
   it.files||=[];
   const pend={},removed=[];
   openDlg(`<form><h3>${isNew?'追加':'編集'}</h3>
@@ -685,19 +690,31 @@ function renderOshi(){
   const box=$('#oshiBox'),m=oshiMode();if(!m){box.hidden=true;return}box.hidden=false;
   const L=oshisOf(m.id);if(oshiFilter&&!L.some(o=>o.id===oshiFilter))oshiFilter=null;
   box.innerHTML=`<div class="dh"><h2>推しリスト</h2><button type="button" class="ghost sm" id="oEd">編集</button></div>
-${L.length?`<div class="ochips"><button type="button" class="oc${oshiFilter?'':' on'}" data-of="" style="--c:var(--m)">全員</button>${L.map(o=>`<button type="button" class="oc${oshiFilter===o.id?' on':''}" data-of="${esc(o.id)}" style="--c:${esc(o.color)}"></button>`).join('')}</div><p class="hint">名前を押すと、その推しの予定と誕生日だけを表示します。</p>`
+${L.length?`<div class="ochips"><button type="button" class="oc${oshiFilter?'':' on'}" data-of="" style="--c:var(--m)">全員</button>${L.map(o=>`<button type="button" class="oc${oshiFilter===o.id?' on':''}" data-of="${esc(o.id)}" style="--c:${esc(o.color)}"></button>`).join('')}</div>${oshiFilter?oshiPanel(oshiById(oshiFilter)):'<p class="hint">名前を押すと、その推しの予定と誕生日だけを表示し、最新情報の確認や予定の追加ができます。</p>'}`
 :'<p class="empty">まだ登録がありません。「編集」から推しを追加すると、予定を入れるときにリストから選べます。</p>'}`;
   box.querySelectorAll('.oc[data-of]').forEach(b=>{if(b.dataset.of)b.textContent=oshiById(b.dataset.of).name});
-  box.onclick=e=>{const b=e.target.closest('[data-of]');if(b){oshiFilter=b.dataset.of||null;renderAll();return}if(e.target.closest('#oEd'))oshiDlg(m)}}
+  box.onclick=e=>{const b=e.target.closest('[data-of]');if(b){oshiFilter=b.dataset.of||null;renderAll();return}if(e.target.closest('#oEd'))oshiDlg(m);
+    const t=e.target.closest('[data-tpl]');if(t){const o=oshiById(oshiFilter);if(!o)return;const T=OTPL[+t.dataset.tpl];editor(null,'event',{title:`${o.name} ${T.t}`,oshi:[o.id],remind:T.r})}}}
+const OTPL=[{t:'新曲発売',r:'1d'},{t:'ライブ',r:'7d'},{t:'テレビ出演',r:'at'},{t:'グッズ発売',r:'1d'},{t:'チケット申込締切',r:'3d'}];
+const OLINKS=[['site','公式サイト'],['x','X（旧Twitter）'],['yt','YouTube'],['ig','Instagram'],['fc','ファンクラブ']];
+function oshiPanel(o){if(!o)return '';const q=encodeURIComponent(o.name);
+  const S1=[[`https://news.google.com/search?q=${q}%20when%3A7d&hl=ja&gl=JP&ceid=JP%3Aja`,'ニュース（1週間）'],[`https://www.youtube.com/results?search_query=${q}&sp=CAI%253D`,'YouTubeの新着'],[`https://x.com/search?q=${q}&f=live`,'Xの最新'],[`https://www.google.com/search?q=${q}%20%E3%83%86%E3%83%AC%E3%83%93%20%E5%87%BA%E6%BC%94%E4%BA%88%E5%AE%9A`,'テレビ出演予定']];
+  const my=OLINKS.filter(([k])=>o.links&&/^https?:\/\//i.test(o.links[k]||'')).map(([k,n])=>[o.links[k],n]);
+  const up=S.items.filter(i=>(i.oshi||[]).includes(o.id)&&i.date>=ymd(new Date())&&i.kind==='event').sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return `<div class="opanel" style="--c:${esc(o.color)}">
+${up?`<p class="onext">次の予定：<b>${md(up.date)}</b>　${esc(up.title)}（あと${dd(ymd(new Date()),up.date)}日）</p>`:''}
+${my.length?`<div class="lbl">リンク</div><div class="olinks">${my.map(([u,n])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>`:'<p class="hint">公式サイトやSNSのアドレスは「編集」から登録できます。</p>'}
+<div class="lbl">最新情報を確かめる</div><div class="olinks">${S1.map(([u,n])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div>
+<div class="lbl">見つけた情報を予定に入れる</div><div class="olinks">${OTPL.map((t,i)=>`<button type="button" data-tpl="${i}">＋ ${esc(t.t)}</button>`).join('')}</div></div>`}
 function oshiDlg(m){
   const L=clone(oshisOf(m.id));
   openDlg(`<form><h3>推しリスト</h3><p class="hint">誕生日を入れると、毎年カレンダーに出ます。生まれた年がわかれば年齢も出ます。</p><div id="ors"></div>
 <button type="button" class="ghost sm" id="oAdd" style="width:max-content">＋ 推しを追加</button>
 <div class="row"><span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="pri">保存</button></div></form>`,d=>{
     const R=d.querySelector('#ors');
-    const draw=()=>R.innerHTML=L.length?L.map((o,i)=>`<div class="mrow" data-i="${i}"><input type="color" data-k="color" value="${esc(o.color)}" aria-label="色"><input data-k="name" value="${esc(o.name)}" placeholder="名前" aria-label="名前"><label class="f" style="flex-basis:100%">誕生日<input type="date" data-k="bday" value="${esc(o.bday||'')}"></label><button type="button" class="x" data-rm aria-label="消す" style="width:44px">×</button></div>`).join(''):'<p class="empty">まだいません。</p>';
+    const draw=()=>R.innerHTML=L.length?L.map((o,i)=>`<div class="mrow" data-i="${i}"><input type="color" data-k="color" value="${esc(o.color)}" aria-label="色"><input data-k="name" value="${esc(o.name)}" placeholder="名前" aria-label="名前"><label class="f" style="flex-basis:100%">誕生日<input type="date" data-k="bday" value="${esc(o.bday||'')}"></label><details style="flex-basis:100%"><summary>公式サイト・SNSのアドレス</summary>${OLINKS.map(([k,n])=>`<label class="f">${n}<input data-lk="${k}" value="${esc((o.links||{})[k]||'')}" placeholder="https://…" inputmode="url"></label>`).join('')}</details><button type="button" class="x" data-rm aria-label="消す" style="width:44px">×</button></div>`).join(''):'<p class="empty">まだいません。</p>';
     draw();
-    R.oninput=e=>{const t=e.target,r=t.closest('[data-i]');if(r&&t.dataset.k)L[r.dataset.i][t.dataset.k]=t.value};
+    R.oninput=e=>{const t=e.target,r=t.closest('[data-i]');if(!r)return;if(t.dataset.k)L[r.dataset.i][t.dataset.k]=t.value;if(t.dataset.lk){const o=L[r.dataset.i];o.links={...(o.links||{}),[t.dataset.lk]:t.value.trim()}}};
     R.onclick=e=>{const r=e.target.closest('[data-i]');if(r&&e.target.closest('[data-rm]')){L.splice(+r.dataset.i,1);draw()}};
     d.querySelector('#oAdd').onclick=()=>{L.push({id:uid(),mode:m.id,name:'',color:OPAL[L.length%OPAL.length],bday:''});draw();R.lastElementChild.querySelector('[data-k=name]').focus()};
     d.querySelector('form').onsubmit=async e=>{e.preventDefault();
