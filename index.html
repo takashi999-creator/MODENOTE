@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MODENOTE</title>
-<meta name="claude:search" content="カレンダーとTODOを中心にした手帳アプリ「MODENOTE（モードノート）」。仕事・遊び・家族・恋人・推しなどのモードを切り替え、色とアイコンで分け、モードごとにパスワードをかけられる。日付を開くとその日の予定にメモ、資料リンク、写真や動画、録音、議事録、夫婦ゲンカと仲直りの記録、推しリスト（推しごとの予定と誕生日）、趣味の記録（買った物の金額、見た野鳥の場所・鳴き声など）、予定のお知らせ、スマホのカレンダーへの書き出しとGoogleカレンダーからの読み込み、飲み会の会計（割り勘・集金）、PDF・Word・Excelなどのファイルをまとめて保存し、その場で開ける。スマホとPCのどちらでも使えるプランナー、スケジュール帳。">
+<meta name="claude:search" content="カレンダーとTODOを中心にした手帳アプリ「MODENOTE（モードノート）」。仕事・遊び・家族・恋人・推しなどのモードを切り替え、色とアイコンで分け、モードごとにパスワードをかけられる。日付を開くとその日の予定にメモ、資料リンク、写真や動画、録音、議事録、夫婦ゲンカと仲直りの記録、推しリスト（推しごとの予定と誕生日）、趣味の記録（買った物の金額、見た野鳥の場所・鳴き声など）、予定のお知らせ、スマホのカレンダーへの書き出しとGoogleカレンダーからの読み込みと予定の重ね表示（読むだけ）、飲み会の会計（割り勘・集金）、PDF・Word・Excelなどのファイルをまとめて保存し、その場で開ける。スマホとPCのどちらでも使えるプランナー、スケジュール帳。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -227,6 +227,10 @@ dialog h3{margin:0;font-size:22px}dialog h4{margin:10px 0 0;font-size:16px}
 .lt{flex:1;text-align:left;background:none;border:0;padding:6px 0;min-height:44px;display:grid;font-size:15px}.lt small{font-size:12px;color:var(--mu)}
 .lmap{flex:none;font-size:13px;color:var(--m)}
 .kt{width:100%;border-collapse:collapse;font-size:15px}.kt td,.fv .kt td{border:0;border-bottom:1px solid var(--ln);padding:8px 4px}.kt .num{text-align:right;white-space:nowrap;color:var(--mu);font-size:13px}
+.gev{border-left-style:dashed;background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.gsec{margin-top:10px}.grow{display:flex;align-items:center;gap:10px;padding:6px 0 6px 10px;border-left:3px dashed var(--c);margin-bottom:6px}
+.gt{flex:none;font-size:13px;font-weight:700;white-space:nowrap;min-width:3.2em}.gn{flex:1;display:grid;font-size:15px}.gn small{font-size:12px;color:var(--mu)}
+@media(max-width:600px){.gev{height:5px;background:transparent;border:1px dashed var(--c);box-shadow:none}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--pa);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
 #toast.on{opacity:1}
 </style>
@@ -287,7 +291,7 @@ const leap=y=>y%4===0&&(y%100!==0||y%400===0);
 function on(it,k){if(!it.date)return false;if(it.date===k)return true;if(!it.yearly||it.kind!=='event'||k<it.date)return false;
   const md=it.date.slice(5),y=+k.slice(0,4);return k.slice(5)===(md==='02-29'&&!leap(y)?'02-28':md)}
 const yearsOn=(it,k)=>+k.slice(0,4)-+it.date.slice(0,4);
-const FEAT_DEF={work:{money:false,min:true},play:{money:true,min:false,hobby:true},family:{money:true,min:false,fight:true},love:{money:true,min:false},oshi:{money:true,min:false,olist:true},secret:{money:true,min:true},decoy:{money:true,min:true}};
+const FEAT_DEF={work:{money:false,min:true,gcal:true},play:{money:true,min:false,hobby:true},family:{money:true,min:false,fight:true},love:{money:true,min:false},oshi:{money:true,min:false,olist:true},secret:{money:true,min:true},decoy:{money:true,min:true}};
 const feat=(m,k)=>m.feat?.[k]??FEAT_DEF[m.id]?.[k]??(k==='money');
 const cmp=(a,b)=>(a.kind==='todo')-(b.kind==='todo')||(a.time||'99').localeCompare(b.time||'99');
 
@@ -342,6 +346,7 @@ function webDictation(){
     onPartial:h=>(Pp.push(h),offFrom(Pp,h)),onFinal:h=>(Ff.push(h),offFrom(Ff,h)),onState:h=>(Ss.push(h),offFrom(Ss,h))}}
 let FB=null;
 const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
+const GSCOPE='https://www.googleapis.com/auth/calendar.readonly';
 async function fbInit(){
   if(FB||!FIREBASE_CONFIG)return FB;
   const [A,Au,F]=await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
@@ -352,6 +357,8 @@ async function fbInit(){
   FB={user,
     signIn:async()=>{try{return await Au.signInWithPopup(auth,prov)}catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))return Au.signInWithRedirect(auth,prov);throw e}},
     signOut:()=>Au.signOut(auth),
+    signInGcal:async()=>{const p=new Au.GoogleAuthProvider();p.addScope(GSCOPE);if(FB&&FB.user&&FB.user.email)p.setCustomParameters({login_hint:FB.user.email});
+      const r=await Au.signInWithPopup(auth,p);const c=Au.GoogleAuthProvider.credentialFromResult(r);return c&&c.accessToken?{token:c.accessToken,user:r.user}:null},
     store:u=>{const col=F.collection(fs,'users',u.uid,'docs');
       return {subscribe:(next,err)=>F.onSnapshot(col,s=>next(s.docs.map(d=>({id:d.id,data:d.data()})),s.metadata.fromCache),err),set:(k,v)=>F.setDoc(F.doc(col,k),v)}}};
   return FB}
@@ -389,8 +396,8 @@ function renderCal(){
   const all=vis().filter(it=>it.date),fm=fightMarks();
   let h='';
   for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d),list=all.filter(it=>on(it,k)).sort(cmp),w=d.getDay();
-    h+=`<button type="button" class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${k===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-d="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日 ${list.length}件"><span class="n">${d.getDate()}</span>${(fm[k]||[]).concat(ob(k)).map(x=>`<span class="ev" style="--c:${x.c}">${esc(x.t)}</span>`).join('')}${list.slice(0,3).map(it=>`<span class="ev${it.done?' done':''}" style="--c:${esc(modeOf(it.mode).color)}">${it.kind==='todo'?'□ ':''}${it.kind==='log'?'◎ ':''}${it.yearly&&it.kind==='event'?'↻ ':''}${esc(it.title)}</span>`).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`}
-  $('#grid').innerHTML=h}
+    h+=`<button type="button" class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${k===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-d="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日 ${list.length}件"><span class="n">${d.getDate()}</span>${gCell(k)}${(fm[k]||[]).concat(ob(k)).map(x=>`<span class="ev" style="--c:${x.c}">${esc(x.t)}</span>`).join('')}${list.slice(0,3).map(it=>`<span class="ev${it.done?' done':''}" style="--c:${esc(modeOf(it.mode).color)}">${it.kind==='todo'?'□ ':''}${it.kind==='log'?'◎ ':''}${it.yearly&&it.kind==='event'?'↻ ':''}${esc(it.title)}</span>`).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`}
+  $('#grid').innerHTML=h;gLoad()}
 const card=it=>{const m=modeOf(it.mode);
   const showMin=feat(m,'min')||it.minutes||it.points||(it.files||[]).some(f=>(f.type||'').startsWith('audio'));
   const showMoney=feat(m,'money')||(it.money&&it.money.items.length);return `<article class="card" style="--c:${esc(m.color)}" data-id="${esc(it.id)}"><header><span class="tag">${icon(m.icon,'ics')}${esc(m.name)}</span>${pills(it)}${it.time?`<time>${esc(it.time)}</time>`:''}${it.yearly&&it.kind==='event'?`<span>↻ 毎年${yearsOn(it,sel)>0?`・${yearsOn(it,sel)}${/誕生日|生まれ/.test(it.title)?'歳':'周年'}`:''}</span>`:''}${it.kind==='todo'?`<label class="chk"><input type="checkbox" data-done ${it.done?'checked':''}>完了</label>`:''}</header>
@@ -404,8 +411,8 @@ function renderDay(){
   const d=parse(sel);$('#dayT').textContent=`${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`;
   const list=vis().filter(it=>on(it,sel)).sort(cmp),box=$('#dayList');
   const fx=(fightMarks()[sel]||[]).concat(ob(sel)).map(x=>`<div class="fday" style="background:${x.c}">${esc(x.t.replace(/^(ケンカ|仲直り)/,'$1した日'))}</div>`).join('');
-  const lgs=list.filter(i=>i.kind==='log'),evs=list.filter(i=>i.kind!=='log');
-  box.innerHTML=fx+(evs.length||fx||lgs.length?evs.map(card).join('')+(lgs.length?`<div class="lbl" style="margin-top:6px">趣味の記録</div>${lgs.map(logRow).join('')}`:''):'')||'<p class="empty">この日の予定はまだありません。「＋ 追加」から入れられます。</p>';hydrate(box)}
+  const lgs=list.filter(i=>i.kind==='log'),evs=list.filter(i=>i.kind!=='log'),gh=gDayHtml();
+  box.innerHTML=gh+fx+(evs.length||fx||lgs.length||gh?evs.map(card).join('')+(lgs.length?`<div class="lbl" style="margin-top:6px">趣味の記録</div>${lgs.map(logRow).join('')}`:''):'')||'<p class="empty">この日の予定はまだありません。「＋ 追加」から入れられます。</p>';hydrate(box)}
 const todoRow=t=>{const late=t.date&&!t.done&&t.date<ymd(new Date());return `<div class="todo${t.done?' done':''}" style="--c:${esc(modeOf(t.mode).color)}" data-id="${esc(t.id)}"><input type="checkbox" data-done ${t.done?'checked':''} aria-label="完了"><button type="button" class="tt" data-edit>${esc(t.title)}</button>${t.date?`<span class="due${late?' late':''}">${+t.date.slice(5,7)}/${+t.date.slice(8)}</span>`:''}</div>`};
 function renderTodo(){
   const list=vis().filter(i=>i.kind==='todo').sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
@@ -742,7 +749,7 @@ function bulkIcs(){
 /* 同期（スマホとPCで同じデータ） */
 let synced=false,syncState='local',lastMeta='';
 const last={};
-const META_KEYS=['modes','sec','auto','oshis','fights','hobbies','seeded'];
+const META_KEYS=['modes','sec','auto','oshis','fights','hobbies','gcal','seeded'];
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const metaJ=o=>stable(Object.fromEntries(META_KEYS.map(k=>[k,o[k]??null])));
 const itemJ=it=>stable({...it,u:undefined});
@@ -942,7 +949,49 @@ ${buys.length?`<div><div class="lbl">買った物（高い順）</div><table cla
   B.hidden=false;B.querySelector('#bx').onclick=closeBig;
   B.querySelector('.fv').onclick=e=>{const r=e.target.closest('.lg [data-edit]');if(r){const it=S.items.find(x=>x.id===r.closest('.lg').dataset.id);if(it){closeBig();logDlg(it)}}}}
 
+/* Googleカレンダー（読むだけ。Googleには書き込まない） */
+let gTok=null,gEvents={},gState='off',gRange='';
+try{const t=JSON.parse(localStorage.getItem('mn_gtok')||'null');if(t&&t.exp>Date.now())gTok=t}catch(e){}
+const gOn=()=>PLATFORM==='web'&&!!FIREBASE_CONFIG&&S.gcal===true;
+const gHere=()=>gOn()&&(view==='all'||(!hidden(view)&&feat(modeOf(view),'gcal')));
+async function gFetch(url){const r=await fetch(url,{headers:{Authorization:'Bearer '+gTok.t}});
+  if(r.status===401){gTok=null;try{localStorage.removeItem('mn_gtok')}catch(e){}throw {code:401}}if(!r.ok)throw {code:r.status};return r.json()}
+async function gLoad(force){
+  if(!gOn())return;const y=cur.getFullYear(),m=cur.getMonth(),a=new Date(y,m,-6),b=new Date(y,m+1,8),key=ymd(a)+ymd(b);
+  if(!force&&key===gRange)return;
+  if(!gTok||gTok.exp<Date.now()){gTok=null;if(gState!=='need'){gState='need';renderDay()}return}
+  gRange=key;gState='loading';
+  try{const cl=await gFetch('https://www.googleapis.com/calendar/v3/users/me/calendarList?minAccessRole=reader');
+    const cals=(cl.items||[]).filter(c=>c.selected!==false&&!c.hidden).slice(0,10),ev={};
+    for(const c of cals){const j=await gFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(c.id)}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(a.toISOString())}&timeMax=${encodeURIComponent(b.toISOString())}`);
+      for(const e of j.items||[]){if(e.status==='cancelled'||!e.start)continue;
+        const base={id:String(e.id),title:String(e.summary||'（無題）'),cal:String(c.summaryOverride||c.summary||''),color:/^#[0-9a-f]{3,8}$/i.test(c.backgroundColor||'')?c.backgroundColor:'#4285f4',loc:String(e.location||'')};
+        if(e.start.date){let d=parse(e.start.date);const end=parse((e.end&&e.end.date)||e.start.date);let n=0;do{(ev[ymd(d)]||=[]).push({...base,time:''});d.setDate(d.getDate()+1);n++}while(d<end&&n<31)}
+        else if(e.start.dateTime){const d=new Date(e.start.dateTime);(ev[ymd(d)]||=[]).push({...base,time:`${pad(d.getHours())}:${pad(d.getMinutes())}`})}}}
+    for(const k in ev)ev[k].sort((x,y2)=>(x.time||'').localeCompare(y2.time||''));gEvents=ev;gState='ok'}
+  catch(e){gState=e&&e.code===401?'need':'err';if(gState==='need')gRange=''}
+  renderCal();renderDay()}
+async function gConnect(){
+  try{const fb=await fbInit();const r=await fb.signInGcal();if(!r)throw {};
+    gTok={t:r.token,exp:Date.now()+55*60000};try{localStorage.setItem('mn_gtok',JSON.stringify(gTok))}catch(e){}
+    if(r.user&&!fb.user){fb.user=r.user;store=fb.store(r.user);synced=false;startSync()}
+    if(S.gcal!==true){S.gcal=true;await save()}
+    gRange='';await gLoad(true);toast(gState==='ok'?'Googleカレンダーをつなぎました':'つなぎましたが、予定を読めませんでした')}
+  catch(e){toast(/unauthorized-domain/.test((e&&e.code)||'')?'このアドレスがFirebaseに登録されていません':'つなげませんでした')}}
+const gCell=k=>gHere()&&gState==='ok'?(gEvents[k]||[]).filter(g=>!S.items.some(i=>i.ext==='g:'+g.id)).slice(0,2).map(g=>`<span class="ev gev" style="--c:${esc(g.color)}">${esc(g.title)}</span>`).join(''):'';
+function gDayHtml(){
+  if(!gHere())return '';
+  if(gState==='need')return `<div class="gsec"><div class="lbl">Googleカレンダー</div><button type="button" class="ghost sm" data-gc>Googleカレンダーをつなぐ（1時間ごとに必要）</button></div>`;
+  if(gState==='err')return `<div class="gsec"><div class="lbl">Googleカレンダー</div><p class="hint">予定を読めませんでした。<button type="button" class="ghost sm" data-gc>つなぎ直す</button></p></div>`;
+  const L=gEvents[sel]||[];if(!L.length)return '';
+  const have=new Set(S.items.map(i=>i.ext).filter(Boolean));
+  return `<div class="gsec"><div class="lbl">Googleカレンダー（見るだけ）</div>${L.map(g=>`<div class="grow" style="--c:${esc(g.color)}"><span class="gt">${esc(g.time||'終日')}</span><span class="gn">${esc(g.title)}<small>${esc(g.cal)}${g.loc?'・'+esc(g.loc):''}</small></span>${have.has('g:'+g.id)?'<span class="hint">取り込み済み</span>':`<button type="button" class="ghost sm" data-gi="${esc(g.id)}">取り込む</button>`}</div>`).join('')}</div>`}
+async function gImport(id){const g=(gEvents[sel]||[]).find(x=>x.id===id);if(!g)return;const mode=defMode();
+  S.items.push({id:uid(),kind:'event',mode,title:g.title,date:sel,time:g.time,memo:g.loc?`場所：${g.loc}`:'',links:[],photos:[],files:[],done:false,only:mode==='love',yearly:false,ext:'g:'+g.id});
+  await save();renderAll();toast(`「${modeOf(mode).name}」に取り込みました`)}
+
 /* ファイルを開く */
+
 
 
 
@@ -1000,11 +1049,12 @@ function settings(){
   const ms=clone(S.modes),secV=view==='secret';
   const row=(m,i)=>{const lk=isLocked(m)&&!unlocked.has(m.id)&&!m._new;
     return `<div class="mrow" data-i="${i}" style="--c:${esc(m.color)}">${lk?`<span class="tag">${icon('lock','ics')}${esc(m.name)}</span><span class="hint">このモードを開いてから変更できます</span>`:
-    `<input type="color" data-k="color" value="${esc(m.color)}" aria-label="色"><input data-k="name" value="${esc(m.name)}" aria-label="名前"><details class="icp"><summary aria-label="アイコン">${icon(m.icon)}</summary><div>${PICK.map(k=>`<button type="button" data-ic="${k}" class="${k===m.icon?'on':''}" aria-label="${k}">${icon(k)}</button>`).join('')}</div></details><label class="ck"><input type="checkbox" data-k="lock" ${m.lock?'checked':''}>鍵</label><label class="ck"><input type="checkbox" data-k="money" ${feat(m,'money')?'checked':''}>会計</label><label class="ck"><input type="checkbox" data-k="min" ${feat(m,'min')?'checked':''}>議事録</label><label class="ck"><input type="checkbox" data-k="fight" ${feat(m,'fight')?'checked':''}>ケンカ</label><label class="ck"><input type="checkbox" data-k="olist" ${feat(m,'olist')?'checked':''}>推しリスト</label><label class="ck"><input type="checkbox" data-k="hobby" ${feat(m,'hobby')?'checked':''}>趣味</label><button type="button" class="x" data-dm aria-label="モードを消す" style="width:44px">×</button><input type="password" data-k="pw" value="${esc(m._pw||'')}" placeholder="${m.h?'パスワードを変えるときだけ入力':'このモードのパスワード'}" ${m.lock?'':'hidden'} autocomplete="new-password" aria-label="パスワード">`}</div>`};
-  openDlg(`<form><h3>設定</h3><h4>モード</h4><p class="hint">色・名前・アイコンを変えられます。「鍵」を付けると、開くときにパスワードが必要になります。「会計」「議事録」「ケンカ」「推しリスト」「趣味」のチェックを外すと、そのモードの予定にボタンが出なくなります（入力済みの予定には出ます）。</p><div id="mrows"></div><button type="button" class="ghost sm" id="addM" style="width:max-content">＋ モードを追加</button>
+    `<input type="color" data-k="color" value="${esc(m.color)}" aria-label="色"><input data-k="name" value="${esc(m.name)}" aria-label="名前"><details class="icp"><summary aria-label="アイコン">${icon(m.icon)}</summary><div>${PICK.map(k=>`<button type="button" data-ic="${k}" class="${k===m.icon?'on':''}" aria-label="${k}">${icon(k)}</button>`).join('')}</div></details><label class="ck"><input type="checkbox" data-k="lock" ${m.lock?'checked':''}>鍵</label><label class="ck"><input type="checkbox" data-k="money" ${feat(m,'money')?'checked':''}>会計</label><label class="ck"><input type="checkbox" data-k="min" ${feat(m,'min')?'checked':''}>議事録</label><label class="ck"><input type="checkbox" data-k="fight" ${feat(m,'fight')?'checked':''}>ケンカ</label><label class="ck"><input type="checkbox" data-k="olist" ${feat(m,'olist')?'checked':''}>推しリスト</label><label class="ck"><input type="checkbox" data-k="hobby" ${feat(m,'hobby')?'checked':''}>趣味</label><label class="ck"><input type="checkbox" data-k="gcal" ${feat(m,'gcal')?'checked':''}>Google</label><button type="button" class="x" data-dm aria-label="モードを消す" style="width:44px">×</button><input type="password" data-k="pw" value="${esc(m._pw||'')}" placeholder="${m.h?'パスワードを変えるときだけ入力':'このモードのパスワード'}" ${m.lock?'':'hidden'} autocomplete="new-password" aria-label="パスワード">`}</div>`};
+  openDlg(`<form><h3>設定</h3><h4>モード</h4><p class="hint">色・名前・アイコンを変えられます。「鍵」を付けると、開くときにパスワードが必要になります。「会計」「議事録」「ケンカ」「推しリスト」「趣味」「Google」のチェックを外すと、そのモードの予定にボタンが出なくなります（入力済みの予定には出ます）。</p><div id="mrows"></div><button type="button" class="ghost sm" id="addM" style="width:max-content">＋ モードを追加</button>
 <h4>自動ロック</h4><label class="f">鍵付きのモードを自動で閉じるまで<select name="auto">${[1,3,5,15].map(n=>`<option value="${n}" ${S.auto===n?'selected':''}>${n}分 操作しなかったら</option>`).join('')}</select></label><p class="hint">アプリを裏に回したときは、すぐに閉じます。</p>
 ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（変えるときだけ）<input type="password" name="sp" autocomplete="new-password"></label><label class="f">新しいダミーパスワード（変えるときだけ）<input type="password" name="dp" autocomplete="new-password"></label>`:'<p class="hint">シークレットは、左上のロゴを素早く5回タップすると開きます。</p>'}
 <h4>カレンダーの読み込み</h4><p class="hint">Googleカレンダーなどから書き出した .ics ファイルの予定を入れられます。</p><label class="ghost sm file">.ics ファイルを選ぶ<input type="file" id="icsIn" accept=".ics,text/calendar" hidden></label>
+<h4>Googleカレンダー（見るだけ）</h4>${PLATFORM==='web'&&FIREBASE_CONFIG?`<label class="ck"><input type="checkbox" id="gOnC" ${S.gcal===true?'checked':''}>Googleカレンダーの予定を重ねて表示する</label><p class="hint">「すべて」と、モードの「Google」にチェックがあるモードに、点線の枠で出ます。Googleには何も書き込みません。つなぎ直しは1時間ごとに必要です。</p><button type="button" class="ghost sm" id="gConB" style="width:max-content">Googleカレンダーをつなぐ</button>`:'<p class="hint">ウェブ版（GitHub Pagesのアドレス）で使えます。</p>'}
 <h4>同期</h4><p class="hint" id="syncT"></p><div class="row" id="syncB"></div><h4>バックアップ</h4><p class="hint">同期が使えないときのための控えです。コピーして、別の端末で貼り付けて復元できます（写真・動画・ファイルは含みません）。</p>
 <div class="row">${dl?'<button type="button" class="ghost sm" id="icsAll">記念日・誕生日をカレンダーへ</button>':''}<button type="button" class="ghost sm" id="cp">コピー</button><button type="button" class="ghost sm" id="rs">貼り付けて復元</button><button type="button" class="ghost sm" id="clrS">サンプルを消す</button></div><textarea id="bk" class="in" rows="4" hidden style="padding:8px"></textarea>
 <h4>データを消す</h4><p class="hint">予定・TODO・写真・ケンカ記録・推しリストをまとめて消します。2回確認してから消します。</p><button type="button" class="danger" id="wipeB" style="width:max-content">データを消す…</button>
@@ -1013,7 +1063,7 @@ ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（�
     const draw=()=>R.innerHTML=ms.map(row).join('');draw();
     R.oninput=e=>{const t=e.target,r=t.closest('.mrow');if(!r||!t.dataset.k)return;const m=ms[r.dataset.i];
       if(t.dataset.k==='lock'){m.lock=t.checked;draw();if(m.lock)R.querySelector(`[data-i="${r.dataset.i}"] [data-k=pw]`).focus()}
-      else if(['money','min','fight','olist','hobby'].includes(t.dataset.k)){m.feat={money:feat(m,'money'),min:feat(m,'min'),fight:feat(m,'fight'),olist:feat(m,'olist'),hobby:feat(m,'hobby'),[t.dataset.k]:t.checked}}
+      else if(['money','min','fight','olist','hobby','gcal'].includes(t.dataset.k)){m.feat={money:feat(m,'money'),min:feat(m,'min'),fight:feat(m,'fight'),olist:feat(m,'olist'),hobby:feat(m,'hobby'),gcal:feat(m,'gcal'),[t.dataset.k]:t.checked}}
       else if(t.dataset.k==='pw')m._pw=t.value;else{m[t.dataset.k]=t.value;if(t.dataset.k==='color')r.style.setProperty('--c',t.value)}};
     R.onclick=e=>{const r=e.target.closest('.mrow');if(!r)return;const i=+r.dataset.i,m=ms[i];
       const ic=e.target.closest('[data-ic]');if(ic){m.icon=ic.dataset.ic;draw();return}
@@ -1034,6 +1084,8 @@ ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（�
         let n=0;for(const it of o.items||[])if(!S.items.some(x=>x.id===it.id)){it.photos=[];S.items.push(it);n++}
         await save();draw();renderAll();toast(`${n}件を復元しました`)}catch(err){toast('読み込めませんでした。コピーした全体を貼り付けてください')}};
     d.querySelector('#syncT').textContent=syncText();
+    const gc=d.querySelector('#gOnC');if(gc)gc.onchange=async()=>{S.gcal=gc.checked;gRange='';gState='off';await save();renderAll()};
+    const gb=d.querySelector('#gConB');if(gb)gb.onclick=()=>{dlg.close();gConnect()};
     if(PLATFORM==='web'&&FIREBASE_CONFIG){const sb=d.querySelector('#syncB');
       if(FB&&FB.user){sb.innerHTML='<span class="hint"></span><button type="button" class="ghost sm" id="fbOut">ログアウト</button>';sb.querySelector('.hint').textContent=(FB.user.email||'')+' でログイン中';sb.querySelector('#fbOut').onclick=fbLogout}
       else{sb.innerHTML='<button type="button" class="pri" id="fbIn">Googleでログインして同期</button>';sb.querySelector('#fbIn').onclick=fbLogin}}
@@ -1077,7 +1129,8 @@ const find=el=>S.items.find(x=>x.id===el.closest('[data-id]')?.dataset.id);
 async function toggle(el){const it=find(el);if(!it)return;it.done=el.checked;await save();renderAll()}
 for(const id of ['#dayList','#todoList']){const box=$(id);
   box.onchange=e=>{if(e.target.matches('[data-done]'))toggle(e.target)};
-  box.onclick=e=>{const it=find(e.target);if(!it)return;
+  box.onclick=e=>{if(e.target.closest('[data-gc]')){gConnect();return}const gi=e.target.closest('[data-gi]');if(gi){gImport(gi.dataset.gi);return}
+    const it=find(e.target);if(!it)return;
     const fb=e.target.closest('[data-file]');if(fb){const f=it.files?.find(x=>x.id===fb.dataset.file);if(f)openFile(f);return}
     if(e.target.closest('[data-edit]')){if(it.kind==='log')logDlg(it);else editor(it)}else if(e.target.closest('[data-min]'))minutes(it);else if(e.target.closest('[data-money]'))money(it);else if(e.target.closest('[data-ics]'))exportIcs([it],`${(it.title||'予定').replace(/[\\/:*?"<>|]/g,'').slice(0,40)||'予定'}.ics`);else if(e.target.closest('[data-big]'))big(it);else if(e.target.matches('.thumb img'))solo(e.target)}}
 $('#qa').onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(!t)return;
