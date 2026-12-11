@@ -333,7 +333,25 @@ function webDictation(){
   return {start(){if(state!=='idle')return Promise.resolve();want=true;rec=mk();setS('starting');try{rec.start()}catch(e){want=false;setS('idle','upstream_error');return Promise.reject({code:'upstream_error'})}return Promise.resolve()},
     stop(){want=false;if(rec){setS('finishing');rec.stop()}return Promise.resolve()},active:()=>state!=='idle',
     onPartial:h=>(Pp.push(h),offFrom(Pp,h)),onFinal:h=>(Ff.push(h),offFrom(Ff,h)),onState:h=>(Ss.push(h),offFrom(Ss,h))}}
-async function webStore(){if(!FIREBASE_CONFIG)return null;return null}
+let FB=null;
+const FBV='https://www.gstatic.com/firebasejs/10.12.2/';
+async function fbInit(){
+  if(FB||!FIREBASE_CONFIG)return FB;
+  const [A,Au,F]=await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
+  const app=A.initializeApp(FIREBASE_CONFIG),auth=Au.getAuth(app),fs=F.getFirestore(app);
+  const prov=new Au.GoogleAuthProvider();
+  try{await Au.getRedirectResult(auth)}catch(e){}
+  const user=await new Promise(res=>{const un=Au.onAuthStateChanged(auth,u=>{un();res(u)})});
+  FB={user,
+    signIn:async()=>{try{return await Au.signInWithPopup(auth,prov)}catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||''))return Au.signInWithRedirect(auth,prov);throw e}},
+    signOut:()=>Au.signOut(auth),
+    store:u=>{const col=F.collection(fs,'users',u.uid,'docs');
+      return {subscribe:(next,err)=>F.onSnapshot(col,s=>next(s.docs.map(d=>({id:d.id,data:d.data()})),s.metadata.fromCache),err),set:(k,v)=>F.setDoc(F.doc(col,k),v)}}};
+  return FB}
+async function webStore(){if(!FIREBASE_CONFIG)return null;const fb=await fbInit();return fb.user?fb.store(fb.user):null}
+async function fbLogin(){try{const fb=await fbInit();const r=await fb.signIn();if(r&&r.user){fb.user=r.user;store=fb.store(r.user);synced=false;startSync();toast('ログインしました。同期を始めます');const d=$('#dlg');if(d.open)d.close()}}
+  catch(e){toast(/unauthorized-domain/.test(e.code||'')?'このアドレスがFirebaseに登録されていません（承認済みドメイン）':'ログインできませんでした')}}
+async function fbLogout(){try{await FB.signOut()}catch(e){}location.reload()}
 async function claudeStore(){
   const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return null;
   const id=await user.id();if(!id)return null;const col=db.collection('data/users/'+id);
@@ -755,7 +773,7 @@ async function startSync(){
       if(ch){put('kv','state',S);renderAll()}},
     e=>{clearTimeout(t);syncState='err'})}
   catch(e){clearTimeout(t);syncState='err'}}
-const syncText=()=>({local:PLATFORM==='claude'?'この端末だけに保存しています（Claudeにサインインして開くと、スマホとPCで同期します）':'この端末だけに保存しています（ウェブ版の同期は準備中です）',wait:'同期の準備をしています…',on:'オン：スマホとPCで同じデータになります（写真・動画・ファイル以外）',err:'同期できませんでした。この端末には保存されています',full:'同期の保存容量がいっぱいです'})[syncState];
+const syncText=()=>({local:PLATFORM==='claude'?'この端末だけに保存しています（Claudeにサインインして開くと、スマホとPCで同期します）':(FIREBASE_CONFIG?'この端末だけに保存しています。Googleでログインすると、スマホとPCで同期します':'この端末だけに保存しています（ウェブ版の同期は準備中です）'),wait:'同期の準備をしています…',on:'オン：スマホとPCで同じデータになります（写真・動画・ファイル以外）',err:'同期できませんでした。この端末には保存されています',full:'同期の保存容量がいっぱいです'})[syncState];
 
 /* カレンダーの読み込み（Googleカレンダーなどの .ics） */
 function parseIcs(text){
@@ -879,7 +897,7 @@ function settings(){
 <h4>自動ロック</h4><label class="f">鍵付きのモードを自動で閉じるまで<select name="auto">${[1,3,5,15].map(n=>`<option value="${n}" ${S.auto===n?'selected':''}>${n}分 操作しなかったら</option>`).join('')}</select></label><p class="hint">アプリを裏に回したときは、すぐに閉じます。</p>
 ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（変えるときだけ）<input type="password" name="sp" autocomplete="new-password"></label><label class="f">新しいダミーパスワード（変えるときだけ）<input type="password" name="dp" autocomplete="new-password"></label>`:'<p class="hint">シークレットは、左上のロゴを素早く5回タップすると開きます。</p>'}
 <h4>カレンダーの読み込み</h4><p class="hint">Googleカレンダーなどから書き出した .ics ファイルの予定を入れられます。</p><label class="ghost sm file">.ics ファイルを選ぶ<input type="file" id="icsIn" accept=".ics,text/calendar" hidden></label>
-<h4>同期</h4><p class="hint" id="syncT"></p><h4>バックアップ</h4><p class="hint">同期が使えないときのための控えです。コピーして、別の端末で貼り付けて復元できます（写真・動画・ファイルは含みません）。</p>
+<h4>同期</h4><p class="hint" id="syncT"></p><div class="row" id="syncB"></div><h4>バックアップ</h4><p class="hint">同期が使えないときのための控えです。コピーして、別の端末で貼り付けて復元できます（写真・動画・ファイルは含みません）。</p>
 <div class="row">${dl?'<button type="button" class="ghost sm" id="icsAll">記念日・誕生日をカレンダーへ</button>':''}<button type="button" class="ghost sm" id="cp">コピー</button><button type="button" class="ghost sm" id="rs">貼り付けて復元</button><button type="button" class="ghost sm" id="clrS">サンプルを消す</button></div><textarea id="bk" class="in" rows="4" hidden style="padding:8px"></textarea>
 <h4>データを消す</h4><p class="hint">予定・TODO・写真・ケンカ記録・推しリストをまとめて消します。2回確認してから消します。</p><button type="button" class="danger" id="wipeB" style="width:max-content">データを消す…</button>
 <p class="err" hidden></p><div class="row"><span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="pri">保存</button></div></form>`,d=>{
@@ -907,6 +925,9 @@ ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（�
         let n=0;for(const it of o.items||[])if(!S.items.some(x=>x.id===it.id)){it.photos=[];S.items.push(it);n++}
         await save();draw();renderAll();toast(`${n}件を復元しました`)}catch(err){toast('読み込めませんでした。コピーした全体を貼り付けてください')}};
     d.querySelector('#syncT').textContent=syncText();
+    if(PLATFORM==='web'&&FIREBASE_CONFIG){const sb=d.querySelector('#syncB');
+      if(FB&&FB.user){sb.innerHTML='<span class="hint"></span><button type="button" class="ghost sm" id="fbOut">ログアウト</button>';sb.querySelector('.hint').textContent=(FB.user.email||'')+' でログイン中';sb.querySelector('#fbOut').onclick=fbLogout}
+      else{sb.innerHTML='<button type="button" class="pri" id="fbIn">Googleでログインして同期</button>';sb.querySelector('#fbIn').onclick=fbLogin}}
     d.querySelector('#wipeB').onclick=wipe;
     d.querySelector('#icsIn').onchange=e=>{const fl=e.target.files[0];if(fl){dlg.close();importIcs(fl)}};
     const ia=d.querySelector('#icsAll');if(ia)ia.onclick=bulkIcs;
