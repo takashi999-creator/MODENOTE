@@ -793,7 +793,32 @@ function importIcs(file){
         await save();dlg.close();renderAll();toast(`${L.length}件を読み込みました`)}})};
   r.readAsText(file)}
 
+/* データを消す（2段階で確認） */
+function wipe(){
+  const ok=new Set(S.modes.filter(m=>!isLocked(m)||unlocked.has(m.id)).map(m=>m.id));if(hidden(view))ok.add(view);
+  const its=S.items.filter(i=>ok.has(i.mode)),fs=(S.fights||[]).filter(f=>ok.has(f.mode)),os=(S.oshis||[]).filter(o=>ok.has(o.mode));
+  const media=its.reduce((a,i)=>a+(i.photos||[]).length+(i.files||[]).length,0);
+  const skipped=S.modes.some(m=>isLocked(m)&&!unlocked.has(m.id));
+  if(!its.length&&!fs.length&&!os.length){toast('消すデータがありません');return}
+  openDlg(`<form><h3>データを消す（1/2）</h3><p>次のデータを消します。</p>
+<ul style="margin:0;padding-left:20px"><li>予定・TODO　${its.length}件</li>${media?`<li>写真・動画・ファイル　${media}件</li>`:''}${fs.length?`<li>ケンカ記録　${fs.length}件</li>`:''}${os.length?`<li>推しリスト　${os.length}人</li>`:''}</ul>
+${skipped?'<p class="hint">鍵がかかっていて今開いていないモードのデータは消えません。</p>':''}
+<p class="hint">モードの名前や色などの設定は残ります。消す前に、設定の「バックアップ」の「コピー」で控えを取っておくと安心です。</p>
+<div class="row"><span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="danger">次へ</button></div></form>`,d=>{
+    d.querySelector('form').onsubmit=e=>{e.preventDefault();
+      openDlg(`<form><h3 style="color:#d33">本当に消しますか？（2/2）</h3>
+<p>消したデータは<b>元に戻せません</b>。${store?'同期している、ほかの端末からも消えます。':''}</p>
+<label class="f">確認のため「けす」と入力してください<input name="w" autocomplete="off" required></label><p class="err" hidden></p>
+<div class="row"><span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="danger">完全に消す</button></div></form>`,d2=>{
+        const f=d2.querySelector('form'),er=f.querySelector('.err');
+        f.onsubmit=async ev=>{ev.preventDefault();if(f.w.value.trim()!=='けす'){er.textContent='「けす」と入力してください';er.hidden=false;return}
+          for(const i of its)for(const p of [...(i.photos||[]),...(i.files||[])]){await del('photos',p.id);if(urls[p.id]){URL.revokeObjectURL(urls[p.id]);delete urls[p.id]}}
+          const ids=new Set(its.map(i=>i.id));S.items=S.items.filter(i=>!ids.has(i.id));
+          S.fights=(S.fights||[]).filter(f2=>!ok.has(f2.mode));S.oshis=(S.oshis||[]).filter(o=>!ok.has(o.mode));oshiFilter=null;
+          await save();dlg.close();closeBig();renderAll();toast('データを消しました')}})}})}
+
 /* ファイルを開く */
+
 
 
 
@@ -856,6 +881,7 @@ ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（�
 <h4>カレンダーの読み込み</h4><p class="hint">Googleカレンダーなどから書き出した .ics ファイルの予定を入れられます。</p><label class="ghost sm file">.ics ファイルを選ぶ<input type="file" id="icsIn" accept=".ics,text/calendar" hidden></label>
 <h4>同期</h4><p class="hint" id="syncT"></p><h4>バックアップ</h4><p class="hint">同期が使えないときのための控えです。コピーして、別の端末で貼り付けて復元できます（写真・動画・ファイルは含みません）。</p>
 <div class="row">${dl?'<button type="button" class="ghost sm" id="icsAll">記念日・誕生日をカレンダーへ</button>':''}<button type="button" class="ghost sm" id="cp">コピー</button><button type="button" class="ghost sm" id="rs">貼り付けて復元</button><button type="button" class="ghost sm" id="clrS">サンプルを消す</button></div><textarea id="bk" class="in" rows="4" hidden style="padding:8px"></textarea>
+<h4>データを消す</h4><p class="hint">予定・TODO・写真・ケンカ記録・推しリストをまとめて消します。2回確認してから消します。</p><button type="button" class="danger" id="wipeB" style="width:max-content">データを消す…</button>
 <p class="err" hidden></p><div class="row"><span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="pri">保存</button></div></form>`,d=>{
     const f=d.querySelector('form'),R=d.querySelector('#mrows'),er=f.querySelector('.err'),bk=d.querySelector('#bk');
     const draw=()=>R.innerHTML=ms.map(row).join('');draw();
@@ -881,6 +907,7 @@ ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（�
         let n=0;for(const it of o.items||[])if(!S.items.some(x=>x.id===it.id)){it.photos=[];S.items.push(it);n++}
         await save();draw();renderAll();toast(`${n}件を復元しました`)}catch(err){toast('読み込めませんでした。コピーした全体を貼り付けてください')}};
     d.querySelector('#syncT').textContent=syncText();
+    d.querySelector('#wipeB').onclick=wipe;
     d.querySelector('#icsIn').onchange=e=>{const fl=e.target.files[0];if(fl){dlg.close();importIcs(fl)}};
     const ia=d.querySelector('#icsAll');if(ia)ia.onclick=bulkIcs;
     d.querySelector('#clrS').onclick=async()=>{S.items=S.items.filter(i=>!i.sample);await save();renderAll();toast('サンプルを消しました')};
