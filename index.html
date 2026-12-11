@@ -317,7 +317,7 @@ const fileList=it=>it.files?.length?`<div class="files">${it.files.map(f=>`<butt
 const PLATFORM=(window.claude&&typeof window.claude.use==='function')?'claude':'web';
 let dl=null,dict=null,store=null;
 /* ウェブ版で同期を使うときは、ここにFirebaseの設定を入れる（次の段階） */
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={apiKey:"AIzaSyBNmuKb1u9WDdS2wZoI4drNYauFnm3fm4w",authDomain:"modenote-3e48f.firebaseapp.com",projectId:"modenote-3e48f",storageBucket:"modenote-3e48f.firebasestorage.app",messagingSenderId:"267991162153",appId:"1:267991162153:web:1f3bd08b1e3946ab61ab38"};
 const offFrom=(a,h)=>()=>{const i=a.indexOf(h);if(i>=0)a.splice(i,1)};
 function webSave(){return {save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:'application/octet-stream'});
   const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);return {status:'saved'}}}}
