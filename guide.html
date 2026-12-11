@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MODENOTE 使い方ガイド</title><link rel="icon" href="favicon.png"><meta name="theme-color" content="#334155">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#0f1115);--pa:light-dark(#fff,#1a1d23);--ink:light-dark(#16181d,#eceef2);--mu:light-dark(#5b626e,#9aa1ad);--ln:light-dark(#e2e4e9,#2b2f37);--m:#334155}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif}
+header{background:var(--m);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:12px;position:sticky;top:0}
+header img{width:32px;height:32px;border-radius:8px}header a{color:#fff;margin-left:auto;font-weight:700;text-decoration:none;border:1px solid #fff6;border-radius:10px;padding:6px 12px;white-space:nowrap}
+main{max-width:820px;margin:20px auto 60px;background:var(--pa);border:1px solid var(--ln);border-radius:16px;padding:clamp(18px,4vw,44px)}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.2;margin:0 0 4px}h2{font-size:22px;margin:40px 0 10px;padding-top:10px;border-top:2px solid var(--ln)}h3{font-size:18px;margin:28px 0 6px}
+a{color:#2563eb;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow-x:auto}th,td{border-bottom:1px solid var(--ln);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--bg);white-space:nowrap}
+code,pre{background:var(--bg);border-radius:6px}pre{padding:12px;overflow-x:auto}li{margin:2px 0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0}nav a{font-size:14px;border:1px solid var(--ln);border-radius:999px;padding:4px 12px;text-decoration:none;color:var(--ink)}
+</style></head><body>
+<header><img src="icon-192.png" alt=""><b>MODENOTE</b><a href="./">アプリを開く</a></header>
+<main><h1>MODENOTE 使い方ガイド</h1>
+<p>最終更新：2026年12月11日</p><nav><a href="#s1">はじめに</a><a href="#s2">画面の見方とモード</a><a href="#s3">予定とTODOの入れ方</a><a href="#s4">モードごとの機能</a><a href="#s5">鍵とシークレットモード</a><a href="#s6">同期とカレンダー</a><a href="#s7">設定・バックアップ・困ったとき</a></nav>
+<h2 id="s1">はじめに</h2>
+<p>MODENOTE（モードノート）は、仕事・遊び・家族・恋人・推しを「モード」で切り替えて使う手帳アプリです。カレンダーとTODOを中心に、メモ、資料、写真、会計、議事録などを、その日の予定にまとめておけます。</p>
+<p><strong>開き方</strong></p>
+<ul>
+<li>ブラウザで <a href="https://takashi999-creator.github.io/MODENOTE/">https://takashi999-creator.github.io/MODENOTE/</a> を開きます。スマホでもPCでも同じアドレスです。</li>
+<li>スマホでは「ホーム画面に追加」すると、アイコンから全画面のアプリとして開けます。</li>
+<li>iPhone：Safariの共有ボタン →「ホーム画面に追加」</li>
+<li>Android：Chromeのメニュー →「ホーム画面に追加」</li>
+<li>一度開くと、電波がない場所でも開けます。</li>
+</ul>
+<p>最初はサンプルの予定が入っています。設定の「サンプルを消す」で消せます。</p>
+<h2 id="s2">画面の見方とモード</h2>
+<p>画面は上から「モードの切り替え」「お知らせ」「カレンダー」と並び、PCでは右側、スマホでは下に「その日のページ」と「TODO」が出ます。</p>
+<table>
+<thead>
+<tr>
+<th>場所</th>
+<th>できること</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上の帯（モードの切り替え）</td>
+<td>「すべて・仕事・遊び・家族・恋人・推し」を押して切り替える。帯の色が今のモードの色になる</td>
+</tr>
+<tr>
+<td>お知らせ</td>
+<td>今日の予定と、お知らせを設定した予定が近づくと札が並ぶ。押すとその日に飛ぶ</td>
+</tr>
+<tr>
+<td>カレンダー</td>
+<td>日付を押すと、その日のページが開く。「‹ ›」で月を移動、「今日」で今日に戻る</td>
+</tr>
+<tr>
+<td>その日のページ</td>
+<td>その日の予定が並ぶ。「＋ 追加」で予定やTODOを入れる</td>
+</tr>
+<tr>
+<td>TODO</td>
+<td>やることの一覧。締め切りが近い順。チェックで完了</td>
+</tr>
+<tr>
+<td>右上の歯車</td>
+<td>設定（モードの色・アイコン・鍵、同期、バックアップなど）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>モードのしくみ</strong></p>
+<ul>
+<li>「すべて」は、鍵のかかっていないモードの予定をまとめて表示します。</li>
+<li>各モードでは、そのモードの予定だけが出ます。</li>
+<li>モードの名前・色・アイコンは設定で変えられます。新しいモードも追加できます。</li>
+<li>「このモードの中だけに表示」にした予定は、「すべて」にも出ません（恋人の予定などに）。</li>
+</ul>
+<h2 id="s3">予定とTODOの入れ方</h2>
+<p>「その日になれば終わるもの」が予定、「自分が手を動かさないと終わらないもの」がTODOです。例：「忘年会」は予定、「お店に人数を連絡」はTODO。</p>
+<p><strong>入れ方</strong></p>
+<ol>
+<li>カレンダーで日付を押し、「＋ 追加」を押す</li>
+<li>「予定」か「TODO」を選び、タイトル・日付・時間を入れる</li>
+<li>モードを選んで「保存」</li>
+</ol>
+<p>TODOは、TODO欄の入力枠に打って「追加」を押すだけでも入ります（日付なし）。</p>
+<p><strong>予定に付けられるもの</strong></p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>使い方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>毎年くり返す</td>
+<td>記念日・誕生日など。毎年同じ日に出て「3周年」「25歳」のように年数も出る</td>
+</tr>
+<tr>
+<td>お知らせ</td>
+<td>当日・1時間前・前日・3日前・1週間前から選ぶ。近づくと上の「お知らせ」に出る</td>
+</tr>
+<tr>
+<td>このモードの中だけに表示</td>
+<td>「すべて」やほかのモードに出さない</td>
+</tr>
+<tr>
+<td>資料・リンク</td>
+<td>名前とアドレスを入れると、押して開ける</td>
+</tr>
+<tr>
+<td>ファイル</td>
+<td>PDF・Word・Excel・テキストはアプリの中で開ける。それ以外は「端末に保存」して開く</td>
+</tr>
+<tr>
+<td>写真・動画</td>
+<td>予定に付けて、あとで見返せる</td>
+</tr>
+<tr>
+<td>メモ</td>
+<td>自由に書ける</td>
+</tr>
+</tbody>
+</table>
+<p><strong>大きく表示</strong>：予定の「大きく表示」を押すと、画面いっぱいに大きく出ます。会議や当日の確認に便利です。</p>
+<p><strong>削除</strong>：予定の「編集」→「削除」→「本当に削除する」の2回押しで消えます。</p>
+<h2 id="s4">モードごとの機能</h2>
+<p>どの機能をどのモードで使うかは、設定のモード一覧のチェック（会計・議事録・ケンカ・推しリスト・趣味・Google）で決められます。</p>
+<table>
+<thead>
+<tr>
+<th>機能</th>
+<th>最初に使えるモード</th>
+<th>チェック名</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>会計</td>
+<td>遊び・家族・恋人・推し</td>
+<td>会計</td>
+</tr>
+<tr>
+<td>録音・議事録</td>
+<td>仕事</td>
+<td>議事録</td>
+</tr>
+<tr>
+<td>ケンカ記録</td>
+<td>家族</td>
+<td>ケンカ</td>
+</tr>
+<tr>
+<td>推しリスト</td>
+<td>推し</td>
+<td>推しリスト</td>
+</tr>
+<tr>
+<td>趣味の記録</td>
+<td>遊び</td>
+<td>趣味</td>
+</tr>
+<tr>
+<td>Googleカレンダーの重ね表示</td>
+<td>仕事（と「すべて」）</td>
+<td>Google</td>
+</tr>
+</tbody>
+</table>
+<h3>会計（飲み会の割り勘など）</h3>
+<p>予定の「会計」を押します。かかったお金は「居酒屋 48000」「飲み放題 2500×12」「二次会 3万」のように1行で入れられます。</p>
+<ul>
+<li>人数と払った人は「＋」「−」で増減</li>
+<li>一人あたりの会費は、100円・500円・1,000円単位で切り上げて自動計算。自分で決めた会費も入れられる</li>
+<li>合計、集める額、余り・不足、集まった額、あと何円が出る</li>
+<li>「レシートを撮る」でレシートの写真を残せる</li>
+</ul>
+<h3>録音・議事録</h3>
+<p>予定の「録音・議事録」を押します。</p>
+<ul>
+<li>赤いボタンを押して話すと、言葉が議事録に入る（文字起こし）。もう一度押すと止まる</li>
+<li>「時刻を入れる」で [14:05] のような区切りを入れられる</li>
+<li>「ポイント・成果」に決まったことを書く</li>
+<li>「次の課題・アポイント」に内容と日付を入れて「カレンダーとTODOに入れる」を押すと、時間ありは予定、なしはTODOになる</li>
+<li>「録音ファイルを付ける」で録音アプリの音声を残せる</li>
+</ul>
+<p>文字起こしは、AndroidやPCのChrome、iPhoneのSafariで使えます。</p>
+<h3>ケンカ記録（家族モード）</h3>
+<ul>
+<li>ケンカしたら「ケンカした…」を押し、日付と原因を選ぶ</li>
+<li>仲直りしたら「仲直りした！」を押し、先に謝った人ときっかけを入れる</li>
+<li>ふだんは「前回の仲直りから○日」、ケンカ中は「○日目」が出る</li>
+<li>今年の回数、平均で何日で仲直りしたか、一番多い原因などのまとめが出る</li>
+</ul>
+<h3>推しリスト（推しモード）</h3>
+<ul>
+<li>「編集」から推しを登録。名前・色・誕生日・公式サイトやSNSのアドレスを入れられる</li>
+<li>誕生日は毎年カレンダーに出る（生まれた年がわかれば年齢も）</li>
+<li>予定を入れるとき、推しをリストから選べる（複数可）</li>
+<li>推しの名前を押すと、その推しの予定だけになり、次の情報パネルが出る</li>
+<li>次の予定までの日数</li>
+<li>公式サイト・SNSへのリンク</li>
+<li>ニュース・YouTubeの新着・Xの最新・テレビ出演予定をワンタップで検索</li>
+<li>「＋ 新曲発売」「＋ ライブ」などで、見つけた情報をすぐ予定にできる（お知らせも自動で付く）</li>
+</ul>
+<h3>趣味の記録（遊びモード）</h3>
+<ul>
+<li>まず「カメラ、野鳥」のように趣味を登録</li>
+<li>「＋ 記録」で、「買った（品名と金額）」「見た・聞いた（種類と場所）」「やった・行った」を記録</li>
+<li>「今いる場所」でGPSの位置、「鳴き声などを録音」でその場の録音、写真も付けられる</li>
+<li>「すべて見る・まとめ」で、記録数、買った合計、見た種類の一覧（多い順・初めて見た日）、買った物の一覧（高い順）が見られる</li>
+</ul>
+<h2 id="s5">鍵とシークレットモード</h2>
+<p>見られたくないモードには鍵を付けられます。さらに、一覧にも出ない「シークレットモード」があります。</p>
+<p><strong>モードに鍵を付ける</strong></p>
+<ol>
+<li>設定のモード一覧で、そのモードの「鍵」にチェックを入れる</li>
+<li>パスワードを入れて「保存」</li>
+</ol>
+<p>鍵付きのモードは、開くときにパスワードを聞かれ、「すべて」にも出ません。鍵付きのモードの設定を変えるには、そのモードを一度開く必要があります。</p>
+<p><strong>シークレットモード</strong></p>
+<ol>
+<li>左上の「MODENOTE」の文字を、素早く5回続けて押す</li>
+<li>1回目：パスワードを決める画面が出る。ダミーパスワードも決めておける</li>
+<li>2回目から：パスワードを聞かれる。本物ならシークレットモード、ダミーなら空の「メモ」が開く</li>
+</ol>
+<p>シークレットモードはモードの一覧にも「すべて」にも出ません。間違ったパスワードでは何も開きません。</p>
+<p><strong>自動で閉じる</strong></p>
+<ul>
+<li>右上の「閉じる」を押すと、すぐに閉じる</li>
+<li>アプリを裏に回したときも、すぐに閉じる</li>
+<li>決めた時間（1・3・5・15分）操作しないと閉じる（設定の「自動ロック」で変更）</li>
+</ul>
+<p>スマホのカレンダーに書き出すとき、鍵付きやシークレットの予定は「予定」という名前だけになり、中身は出ません。</p>
+<h2 id="s6">同期とカレンダー</h2>
+<p>Googleでログインすると、スマホとPCで同じデータを使えます。Googleカレンダーとは「Googleから読むだけ」でつながり、MODENOTEからGoogleへ勝手に書き込むことはありません。</p>
+<p><strong>スマホとPCの同期</strong></p>
+<ol>
+<li>設定の「同期」で「Googleでログインして同期」を押す</li>
+<li>もう一方の端末でも、同じGoogleアカウントでログインする</li>
+</ol>
+<p>予定・TODO・モードの設定・推しリスト・ケンカ記録・趣味の記録が同期されます。<strong>写真・動画・録音・ファイルは同期されず</strong>、保存した端末の中だけに残ります。データは、ログインした本人しか読めません。</p>
+<p><strong>Googleカレンダーの予定を重ねて表示する（読むだけ）</strong></p>
+<ol>
+<li>設定で「Googleカレンダーの予定を重ねて表示する」にチェック</li>
+<li>「Googleカレンダーをつなぐ」を押して、Googleの画面で許可する</li>
+</ol>
+<p>Googleの予定はカレンダーに点線の枠で出ます。その日のページで「取り込む」を押すと、MODENOTEの予定になります。Googleの決まりで、つながりは1時間ごとに切れるので、そのときは「つなぐ」を押し直してください。</p>
+<p><strong>Googleカレンダーからまとめて読み込む（.ics）</strong></p>
+<ol>
+<li>PCのGoogleカレンダーで「設定」→「インポート / エクスポート」→「エクスポート」</li>
+<li>ダウンロードしたzipを展開する</li>
+<li>MODENOTEの設定「カレンダーの読み込み」で .ics ファイルを選び、入れるモードを選ぶ</li>
+</ol>
+<p>毎年の予定は「毎年くり返す」で入り、同じファイルを2回読んでも二重には入りません。</p>
+<p><strong>スマホのカレンダーに入れる（通知用）</strong></p>
+<ul>
+<li>予定の「カレンダーに入れる」で、その予定をスマホのカレンダーに送れます。アプリを閉じていても、選んだお知らせのタイミングで通知が来ます。</li>
+<li>設定の「記念日・誕生日をカレンダーへ」で、毎年の記念日と推しの誕生日をまとめて送れます。</li>
+</ul>
+<h2 id="s7">設定・バックアップ・困ったとき</h2>
+<p><strong>バックアップ</strong>：設定の「バックアップ」で「コピー」を押すと、データの控えが文字でコピーされます。別の端末で「貼り付けて復元」すると戻せます（写真・動画・ファイルは含みません）。</p>
+<p><strong>データを消す</strong>：設定のいちばん下の「データを消す…」から消せます。何が何件消えるかの確認と、「けす」と入力する確認の2段階を通らないと消えません。鍵がかかっていて開いていないモードとシークレットのデータは消えません。同期中は、ほかの端末からも消えます。</p>
+<p><strong>困ったとき</strong></p>
+<table>
+<thead>
+<tr>
+<th>こんなとき</th>
+<th>こうする</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>新しい機能が出てこない</td>
+<td>ページを再読み込みする。ホーム画面のアイコンなら、一度閉じて開き直す</td>
+</tr>
+<tr>
+<td>ログインできない</td>
+<td>ホーム画面のアイコンではなく、ブラウザで開いてログインする</td>
+</tr>
+<tr>
+<td>もう一方の端末に予定が出ない</td>
+<td>両方で同じGoogleアカウントでログインしているか確認。反映には数秒かかる</td>
+</tr>
+<tr>
+<td>写真が「別の端末にあります」と出る</td>
+<td>写真は同期されないので、保存した端末で見る</td>
+</tr>
+<tr>
+<td>文字起こしのボタンが出ない</td>
+<td>ChromeかSafariで開く。マイクの許可を確かめる</td>
+</tr>
+<tr>
+<td>GPSの位置が取れない</td>
+<td>スマホの設定で、ブラウザの位置情報を許可する</td>
+</tr>
+<tr>
+<td>Googleカレンダーの予定が消えた</td>
+<td>1時間でつながりが切れたため。その日のページの「つなぐ」を押す</td>
+</tr>
+<tr>
+<td>シークレットの開き方を忘れた</td>
+<td>左上の「MODENOTE」を5回続けて押す</td>
+</tr>
+</tbody>
+</table></main></body></html>
