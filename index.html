@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MODENOTE</title>
-<meta name="claude:search" content="カレンダーとTODOを中心にした手帳アプリ「MODENOTE（モードノート）」。仕事・遊び・家族・恋人・推しなどのモードを切り替え、色とアイコンで分け、モードごとにパスワードをかけられる。日付を開くとその日の予定にメモ、資料リンク、写真や動画、録音、議事録、夫婦ゲンカと仲直りの記録、推しリスト（推しごとの予定と誕生日）、予定のお知らせとスマホのカレンダーへの書き出し、飲み会の会計（割り勘・集金）、PDF・Word・Excelなどのファイルをまとめて保存し、その場で開ける。スマホとPCのどちらでも使えるプランナー、スケジュール帳。">
+<meta name="claude:search" content="カレンダーとTODOを中心にした手帳アプリ「MODENOTE（モードノート）」。仕事・遊び・家族・恋人・推しなどのモードを切り替え、色とアイコンで分け、モードごとにパスワードをかけられる。日付を開くとその日の予定にメモ、資料リンク、写真や動画、録音、議事録、夫婦ゲンカと仲直りの記録、推しリスト（推しごとの予定と誕生日）、予定のお知らせ、スマホのカレンダーへの書き出しとGoogleカレンダーからの読み込み、飲み会の会計（割り勘・集金）、PDF・Word・Excelなどのファイルをまとめて保存し、その場で開ける。スマホとPCのどちらでも使えるプランナー、スケジュール帳。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -757,7 +757,44 @@ async function startSync(){
   catch(e){clearTimeout(t);syncState='err'}}
 const syncText=()=>({local:PLATFORM==='claude'?'この端末だけに保存しています（Claudeにサインインして開くと、スマホとPCで同期します）':'この端末だけに保存しています（ウェブ版の同期は準備中です）',wait:'同期の準備をしています…',on:'オン：スマホとPCで同じデータになります（写真・動画・ファイル以外）',err:'同期できませんでした。この端末には保存されています',full:'同期の保存容量がいっぱいです'})[syncState];
 
+/* カレンダーの読み込み（Googleカレンダーなどの .ics） */
+function parseIcs(text){
+  const lines=text.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/);const evs=[];let e=null;
+  const un=v=>v.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
+  for(const ln of lines){
+    if(ln==='BEGIN:VEVENT'){e={};continue}if(ln==='END:VEVENT'){if(e)evs.push(e);e=null;continue}if(!e)continue;
+    const i=ln.indexOf(':');if(i<0)continue;const head=ln.slice(0,i),val=ln.slice(i+1),[name,...params]=head.split(';');
+    if(name==='DTSTART')e.start={v:val,date:params.some(p=>p==='VALUE=DATE')||/^\d{8}$/.test(val)};
+    else if(name==='SUMMARY')e.title=un(val);else if(name==='DESCRIPTION')e.desc=un(val);else if(name==='LOCATION')e.loc=un(val);
+    else if(name==='RRULE')e.rrule=val;else if(name==='UID')e.uid=val;else if(name==='STATUS')e.status=val}
+  return evs.filter(x=>x.start&&x.status!=='CANCELLED').map(x=>{const v=x.start.v;let date,time='';
+    if(x.start.date)date=`${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}`;
+    else{const m=v.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/);if(!m)return null;
+      let d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);if(/Z$/.test(v))d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]));
+      date=ymd(d);time=`${pad(d.getHours())}:${pad(d.getMinutes())}`}
+    const memo=[x.loc&&`場所：${x.loc}`,x.desc].filter(Boolean).join('\n').slice(0,4000);
+    return {uid:x.uid||'',title:(x.title||'（無題）').slice(0,200),date,time,memo,yearly:/FREQ=YEARLY/.test(x.rrule||''),repeat:!!x.rrule&&!/FREQ=YEARLY/.test(x.rrule||'')}}).filter(Boolean)}
+function importIcs(file){
+  const r=new FileReader();r.onload=()=>{let evs;try{evs=parseIcs(String(r.result))}catch(e){evs=[]}
+    if(!evs.length){toast('予定が見つかりませんでした。.ics のファイルを選んでください');return}
+    const from=(()=>{const d=new Date();d.setMonth(d.getMonth()-1);return ymd(d)})();
+    const have=new Set(S.items.map(i=>i.ext).filter(Boolean));
+    openDlg(`<form><h3>カレンダーを読み込む</h3><p class="hint" id="icN"></p>
+<label class="f">入れるモード<select name="mode">${choices().map(m=>`<option value="${esc(m.id)}" ${m.id===defMode()?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>
+<label class="ck"><input type="checkbox" name="past">1か月より前の予定も入れる</label>
+<p class="hint">毎年くり返す予定（誕生日など）は「毎年くり返す」で入ります。毎週・毎月などのくり返しは、最初の1回だけが入ります。すでに読み込んだ予定は、もう一度は入りません。</p>
+<div class="row"><span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="pri">読み込む</button></div></form>`,d=>{
+      const f=d.querySelector('form');
+      const pick=()=>evs.filter(x=>!have.has(x.uid||x.title+x.date)&&(f.past.checked||x.yearly||x.date>=from));
+      const upd=()=>{const n=pick().length;d.querySelector('#icN').textContent=`ファイルの中に ${evs.length}件。そのうち ${n}件を入れます。`};
+      f.past.onchange=upd;upd();
+      f.onsubmit=async e=>{e.preventDefault();const L=pick(),mode=f.mode.value;
+        for(const x of L)S.items.push({id:uid(),kind:'event',mode,title:x.title,date:x.date,time:x.time,memo:x.memo+(x.repeat?`${x.memo?'\n':''}（元はくり返しの予定）`:''),links:[],photos:[],files:[],done:false,only:mode==='love',yearly:x.yearly,ext:x.uid||x.title+x.date});
+        await save();dlg.close();renderAll();toast(`${L.length}件を読み込みました`)}})};
+  r.readAsText(file)}
+
 /* ファイルを開く */
+
 
 
 
@@ -816,6 +853,7 @@ function settings(){
   openDlg(`<form><h3>設定</h3><h4>モード</h4><p class="hint">色・名前・アイコンを変えられます。「鍵」を付けると、開くときにパスワードが必要になります。「会計」「議事録」「ケンカ」「推しリスト」のチェックを外すと、そのモードの予定にボタンが出なくなります（入力済みの予定には出ます）。</p><div id="mrows"></div><button type="button" class="ghost sm" id="addM" style="width:max-content">＋ モードを追加</button>
 <h4>自動ロック</h4><label class="f">鍵付きのモードを自動で閉じるまで<select name="auto">${[1,3,5,15].map(n=>`<option value="${n}" ${S.auto===n?'selected':''}>${n}分 操作しなかったら</option>`).join('')}</select></label><p class="hint">アプリを裏に回したときは、すぐに閉じます。</p>
 ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（変えるときだけ）<input type="password" name="sp" autocomplete="new-password"></label><label class="f">新しいダミーパスワード（変えるときだけ）<input type="password" name="dp" autocomplete="new-password"></label>`:'<p class="hint">シークレットは、左上のロゴを素早く5回タップすると開きます。</p>'}
+<h4>カレンダーの読み込み</h4><p class="hint">Googleカレンダーなどから書き出した .ics ファイルの予定を入れられます。</p><label class="ghost sm file">.ics ファイルを選ぶ<input type="file" id="icsIn" accept=".ics,text/calendar" hidden></label>
 <h4>同期</h4><p class="hint" id="syncT"></p><h4>バックアップ</h4><p class="hint">同期が使えないときのための控えです。コピーして、別の端末で貼り付けて復元できます（写真・動画・ファイルは含みません）。</p>
 <div class="row">${dl?'<button type="button" class="ghost sm" id="icsAll">記念日・誕生日をカレンダーへ</button>':''}<button type="button" class="ghost sm" id="cp">コピー</button><button type="button" class="ghost sm" id="rs">貼り付けて復元</button><button type="button" class="ghost sm" id="clrS">サンプルを消す</button></div><textarea id="bk" class="in" rows="4" hidden style="padding:8px"></textarea>
 <p class="err" hidden></p><div class="row"><span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="pri">保存</button></div></form>`,d=>{
@@ -843,6 +881,7 @@ ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（�
         let n=0;for(const it of o.items||[])if(!S.items.some(x=>x.id===it.id)){it.photos=[];S.items.push(it);n++}
         await save();draw();renderAll();toast(`${n}件を復元しました`)}catch(err){toast('読み込めませんでした。コピーした全体を貼り付けてください')}};
     d.querySelector('#syncT').textContent=syncText();
+    d.querySelector('#icsIn').onchange=e=>{const fl=e.target.files[0];if(fl){dlg.close();importIcs(fl)}};
     const ia=d.querySelector('#icsAll');if(ia)ia.onclick=bulkIcs;
     d.querySelector('#clrS').onclick=async()=>{S.items=S.items.filter(i=>!i.sample);await save();renderAll();toast('サンプルを消しました')};
     f.onsubmit=async e=>{e.preventDefault();
