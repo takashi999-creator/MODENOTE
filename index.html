@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MODENOTE</title>
-<meta name="claude:search" content="カレンダーとTODOを中心にした手帳アプリ「MODENOTE（モードノート）」。仕事・遊び・家族・恋人・推しなどのモードを切り替え、色とアイコンで分け、モードごとにパスワードをかけられる。日付を開くとその日の予定にメモ、資料リンク、写真や動画、録音、議事録、夫婦ゲンカと仲直りの記録、推しリスト（推しごとの予定と誕生日）、予定のお知らせ、スマホのカレンダーへの書き出しとGoogleカレンダーからの読み込み、飲み会の会計（割り勘・集金）、PDF・Word・Excelなどのファイルをまとめて保存し、その場で開ける。スマホとPCのどちらでも使えるプランナー、スケジュール帳。">
+<meta name="claude:search" content="カレンダーとTODOを中心にした手帳アプリ「MODENOTE（モードノート）」。仕事・遊び・家族・恋人・推しなどのモードを切り替え、色とアイコンで分け、モードごとにパスワードをかけられる。日付を開くとその日の予定にメモ、資料リンク、写真や動画、録音、議事録、夫婦ゲンカと仲直りの記録、推しリスト（推しごとの予定と誕生日）、趣味の記録（買った物の金額、見た野鳥の場所・鳴き声など）、予定のお知らせ、スマホのカレンダーへの書き出しとGoogleカレンダーからの読み込み、飲み会の会計（割り勘・集金）、PDF・Word・Excelなどのファイルをまとめて保存し、その場で開ける。スマホとPCのどちらでも使えるプランナー、スケジュール帳。">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -123,6 +123,7 @@ details summary{cursor:pointer;padding:10px 0;color:var(--mu);font-size:14px}
   <aside class="side">
     <section class="box" id="fightBox" hidden></section>
     <section class="box" id="oshiBox" hidden></section>
+    <section class="box" id="hobbyBox" hidden></section>
     <section class="box" id="dayBox">
       <div class="dh"><h2 id="dayT"></h2><button class="pri" id="addEv" type="button">＋ 追加</button></div>
       <div id="dayList"></div>
@@ -220,6 +221,12 @@ dialog h3{margin:0;font-size:22px}dialog h4{margin:10px 0 0;font-size:16px}
 .oc.on{background:var(--c);color:#fff}
 #osC input:checked+span{background:var(--oc);color:#fff}
 .op{display:inline-block;padding:1px 10px;border-radius:999px;background:var(--c);color:#fff;font-size:12px;font-weight:700}
+.lg{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ln);padding:4px 0}
+.lb{flex:none;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--mu);white-space:nowrap}
+.lb-buy{background:#fde7d4;color:#9a4a07}.lb-see{background:#dcf2e3;color:#0f6b33}.lb-do{background:#e3e8f8;color:#2a4aa0}
+.lt{flex:1;text-align:left;background:none;border:0;padding:6px 0;min-height:44px;display:grid;font-size:15px}.lt small{font-size:12px;color:var(--mu)}
+.lmap{flex:none;font-size:13px;color:var(--m)}
+.kt{width:100%;border-collapse:collapse;font-size:15px}.kt td,.fv .kt td{border:0;border-bottom:1px solid var(--ln);padding:8px 4px}.kt .num{text-align:right;white-space:nowrap;color:var(--mu);font-size:13px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--pa);padding:10px 18px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
 #toast.on{opacity:1}
 </style>
@@ -280,7 +287,7 @@ const leap=y=>y%4===0&&(y%100!==0||y%400===0);
 function on(it,k){if(!it.date)return false;if(it.date===k)return true;if(!it.yearly||it.kind!=='event'||k<it.date)return false;
   const md=it.date.slice(5),y=+k.slice(0,4);return k.slice(5)===(md==='02-29'&&!leap(y)?'02-28':md)}
 const yearsOn=(it,k)=>+k.slice(0,4)-+it.date.slice(0,4);
-const FEAT_DEF={work:{money:false,min:true},play:{money:true,min:false},family:{money:true,min:false,fight:true},love:{money:true,min:false},oshi:{money:true,min:false,olist:true},secret:{money:true,min:true},decoy:{money:true,min:true}};
+const FEAT_DEF={work:{money:false,min:true},play:{money:true,min:false,hobby:true},family:{money:true,min:false,fight:true},love:{money:true,min:false},oshi:{money:true,min:false,olist:true},secret:{money:true,min:true},decoy:{money:true,min:true}};
 const feat=(m,k)=>m.feat?.[k]??FEAT_DEF[m.id]?.[k]??(k==='money');
 const cmp=(a,b)=>(a.kind==='todo')-(b.kind==='todo')||(a.time||'99').localeCompare(b.time||'99');
 
@@ -369,7 +376,7 @@ const NO_DICT=()=>PLATFORM==='claude'?'この画面では文字起こしが使�
 function renderAll(){
   const c=view==='all'?'#334155':modeOf(view).color;
   document.documentElement.style.setProperty('--m',c);document.documentElement.style.setProperty('--on',onColor(c));const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=c;
-  renderModes();renderNotice();renderFight();renderOshi();renderCal();renderDay();renderTodo();
+  renderModes();renderNotice();renderFight();renderOshi();renderHobby();renderCal();renderDay();renderTodo();
   $('#sampleNote').hidden=!S.items.some(i=>i.sample)}
 function renderModes(){
   const chips=[{id:'all',name:'すべて',icon:'grid',color:'#334155'},...S.modes];if(hidden(view))chips.push(modeOf(view));
@@ -382,7 +389,7 @@ function renderCal(){
   const all=vis().filter(it=>it.date),fm=fightMarks();
   let h='';
   for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d),list=all.filter(it=>on(it,k)).sort(cmp),w=d.getDay();
-    h+=`<button type="button" class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${k===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-d="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日 ${list.length}件"><span class="n">${d.getDate()}</span>${(fm[k]||[]).concat(ob(k)).map(x=>`<span class="ev" style="--c:${x.c}">${esc(x.t)}</span>`).join('')}${list.slice(0,3).map(it=>`<span class="ev${it.done?' done':''}" style="--c:${esc(modeOf(it.mode).color)}">${it.kind==='todo'?'□ ':''}${it.yearly&&it.kind==='event'?'↻ ':''}${esc(it.title)}</span>`).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`}
+    h+=`<button type="button" class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${k===sel?' sel':''}${w===0?' sun':w===6?' sat':''}" data-d="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日 ${list.length}件"><span class="n">${d.getDate()}</span>${(fm[k]||[]).concat(ob(k)).map(x=>`<span class="ev" style="--c:${x.c}">${esc(x.t)}</span>`).join('')}${list.slice(0,3).map(it=>`<span class="ev${it.done?' done':''}" style="--c:${esc(modeOf(it.mode).color)}">${it.kind==='todo'?'□ ':''}${it.kind==='log'?'◎ ':''}${it.yearly&&it.kind==='event'?'↻ ':''}${esc(it.title)}</span>`).join('')}${list.length>3?`<span class="more">+${list.length-3}</span>`:''}</button>`}
   $('#grid').innerHTML=h}
 const card=it=>{const m=modeOf(it.mode);
   const showMin=feat(m,'min')||it.minutes||it.points||(it.files||[]).some(f=>(f.type||'').startsWith('audio'));
@@ -397,7 +404,8 @@ function renderDay(){
   const d=parse(sel);$('#dayT').textContent=`${d.getMonth()+1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）`;
   const list=vis().filter(it=>on(it,sel)).sort(cmp),box=$('#dayList');
   const fx=(fightMarks()[sel]||[]).concat(ob(sel)).map(x=>`<div class="fday" style="background:${x.c}">${esc(x.t.replace(/^(ケンカ|仲直り)/,'$1した日'))}</div>`).join('');
-  box.innerHTML=fx+(list.length||fx?list.map(card).join(''):'')||'<p class="empty">この日の予定はまだありません。「＋ 追加」から入れられます。</p>';hydrate(box)}
+  const lgs=list.filter(i=>i.kind==='log'),evs=list.filter(i=>i.kind!=='log');
+  box.innerHTML=fx+(evs.length||fx||lgs.length?evs.map(card).join('')+(lgs.length?`<div class="lbl" style="margin-top:6px">趣味の記録</div>${lgs.map(logRow).join('')}`:''):'')||'<p class="empty">この日の予定はまだありません。「＋ 追加」から入れられます。</p>';hydrate(box)}
 const todoRow=t=>{const late=t.date&&!t.done&&t.date<ymd(new Date());return `<div class="todo${t.done?' done':''}" style="--c:${esc(modeOf(t.mode).color)}" data-id="${esc(t.id)}"><input type="checkbox" data-done ${t.done?'checked':''} aria-label="完了"><button type="button" class="tt" data-edit>${esc(t.title)}</button>${t.date?`<span class="due${late?' late':''}">${+t.date.slice(5,7)}/${+t.date.slice(8)}</span>`:''}</div>`};
 function renderTodo(){
   const list=vis().filter(i=>i.kind==='todo').sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
@@ -408,6 +416,7 @@ function renderTodo(){
 /* モード切り替えと鍵 */
 function lockAll(){unlocked.clear();if(hidden(view)||isLocked(modeOf(view)))view='all';closeBig();const d=$('#dlg');if(d.open)d.close();renderAll()}
 function switchMode(id){
+  hobbyFilter=null;
   if(hidden(view)&&id!==view)unlocked.delete(view);
   oshiFilter=null;
   if(id==='all'){view='all';return renderAll()}
@@ -695,7 +704,7 @@ function nextOcc(it,today){if(!it.date)return null;if(!(it.yearly&&it.kind==='ev
   const md=it.date.slice(5);for(let y=+today.slice(0,4);y<=+today.slice(0,4)+1;y++){const k=`${y}-${md==='02-29'&&!leap(y)?'02-28':md}`;if(k>=today&&k>=it.date)return k}return null}
 function renderNotice(){
   const box=$('#notice'),today=ymd(new Date()),L=[];
-  for(const it of vis()){if(it.done)continue;const k=nextOcc(it,today);if(!k)continue;const n=dd(today,k);if(n<0)continue;
+  for(const it of vis()){if(it.done||it.kind==='log')continue;const k=nextOcc(it,today);if(!k)continue;const n=dd(today,k);if(n<0)continue;
     const r=it.remind?REMD[it.remind]:-1;if(n===0||(r>=0&&n<=r))L.push({it,k,n})}
   L.sort((a,b)=>a.n-b.n||(a.it.time||'99').localeCompare(b.it.time||'99'));
   if(!L.length){box.hidden=true;return}box.hidden=false;
@@ -733,7 +742,7 @@ function bulkIcs(){
 /* 同期（スマホとPCで同じデータ） */
 let synced=false,syncState='local',lastMeta='';
 const last={};
-const META_KEYS=['modes','sec','auto','oshis','fights','seeded'];
+const META_KEYS=['modes','sec','auto','oshis','fights','hobbies','seeded'];
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const metaJ=o=>stable(Object.fromEntries(META_KEYS.map(k=>[k,o[k]??null])));
 const itemJ=it=>stable({...it,u:undefined});
@@ -751,7 +760,7 @@ function applyRemote(docs,first){
   if(first&&!S.syncedOnce&&docs.length){const n=S.items.length;S.items=S.items.filter(i=>!i.sample);if(S.items.length!==n)ch=true}
   for(const d of docs){const v=clone(d.data);
     if(d.id==='meta'){const j=metaJ(v);
-      if(first&&!S.syncedOnce){for(const k of ['modes','oshis','fights'])S[k]=union(v[k],S[k]);if(v.sec)S.sec=v.sec;if(v.auto)S.auto=v.auto;S.seeded=true;S.mu=v.u||0;lastMeta=j;ch=true}
+      if(first&&!S.syncedOnce){for(const k of ['modes','oshis','fights','hobbies'])S[k]=union(v[k],S[k]);if(v.sec)S.sec=v.sec;if(v.auto)S.auto=v.auto;S.seeded=true;S.mu=v.u||0;lastMeta=j;ch=true}
       else if((v.u||0)>(S.mu||0)&&j!==metaJ(S)){for(const k of META_KEYS)if(v[k]!=null)S[k]=v[k];S.mu=v.u;lastMeta=j;ch=true}
       else if(j===metaJ(S))lastMeta=j;
       continue}
@@ -835,7 +844,106 @@ ${skipped?'<p class="hint">鍵がかかっていて今開いていないモー�
           S.fights=(S.fights||[]).filter(f2=>!ok.has(f2.mode));S.oshis=(S.oshis||[]).filter(o=>!ok.has(o.mode));oshiFilter=null;
           await save();dlg.close();closeBig();renderAll();toast('データを消しました')}})}})}
 
+/* 趣味の記録 */
+const LK={buy:'買った',see:'見た・聞いた',do:'やった・行った'};
+let hobbyFilter=null;
+const hobbyMode=()=>{if(view==='all'||hidden(view))return null;const m=modeOf(view);return feat(m,'hobby')?m:null};
+const hobbiesOf=id=>(S.hobbies||[]).filter(h=>h.mode===id);
+const hobbyName=id=>((S.hobbies||[]).find(h=>h.id===id)||{}).name||'';
+const logsOf=(mid,hid)=>S.items.filter(i=>i.kind==='log'&&i.mode===mid&&(!hid||i.hobby===hid)).sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||'')));
+const mapUrl=g=>`https://www.google.com/maps?q=${+g.lat},${+g.lng}`;
+const canRec=()=>PLATFORM==='web'&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!!window.MediaRecorder;
+function logRow(l){const au=(l.files||[]).some(f=>(f.type||'').startsWith('audio')),ph=(l.photos||[]).length;
+  return `<div class="lg" data-id="${esc(l.id)}"><span class="lb lb-${esc(l.lk)}">${esc(LK[l.lk]||'')}</span><button type="button" class="lt" data-edit>${esc(l.title)}<small>${md(l.date)}${l.price?`・${yen(l.price)}`:''}${l.place?`・${esc(l.place)}`:''}${au?'・♪録音':''}${ph?`・写真${ph}`:''}</small></button>${l.geo?`<a class="lmap" href="${esc(mapUrl(l.geo))}" target="_blank" rel="noopener">地図</a>`:''}</div>`}
+function renderHobby(){
+  const box=$('#hobbyBox'),m=hobbyMode();if(!m){box.hidden=true;return}box.hidden=false;
+  const H=hobbiesOf(m.id);if(hobbyFilter&&!H.some(h=>h.id===hobbyFilter))hobbyFilter=null;
+  const L=logsOf(m.id,hobbyFilter);
+  box.innerHTML=`<div class="dh"><h2>趣味の記録</h2>${H.length?'<button type="button" class="pri sm" id="lgAdd">＋ 記録</button>':''}</div>
+${H.length?`<div class="ochips" style="margin-bottom:8px">${[{id:''},...H].map(h=>`<button type="button" class="oc${(hobbyFilter||'')===h.id?' on':''}" data-hb="${esc(h.id)}" style="--c:${esc(m.color)}"></button>`).join('')}<button type="button" class="oc" id="hbEd" style="--c:var(--ln)">編集</button></div>`
+:`<p class="empty">まず趣味を登録してください。買った物や、見た・聞いた物を記録できます。</p><form class="qa2" id="hbQ"><input class="in" name="n" placeholder="例：カメラ、野鳥、釣り" autocomplete="off" aria-label="趣味の名前"><button class="ghost">追加</button></form>`}
+${L.length?L.slice(0,5).map(logRow).join('')+`<button type="button" class="ghost sm" id="lgAll" style="margin-top:8px">すべて見る・まとめ（${L.length}件）</button>`:H.length?'<p class="empty">まだ記録がありません。「＋ 記録」から入れられます。</p>':''}`;
+  box.querySelectorAll('[data-hb]').forEach(b=>b.textContent=b.dataset.hb?hobbyName(b.dataset.hb):'全部');
+  const q=box.querySelector('#hbQ');if(q)q.onsubmit=async e=>{e.preventDefault();const n=q.n.value.trim();if(!n)return;
+    for(const name of n.split(/[、,，]/).map(x=>x.trim()).filter(Boolean))(S.hobbies||=[]).push({id:uid(),mode:m.id,name});await save();renderAll()};
+  box.onclick=e=>{const hb=e.target.closest('[data-hb]');if(hb){hobbyFilter=hb.dataset.hb||null;renderAll();return}
+    if(e.target.closest('#hbEd'))return hobbyEdit(m);if(e.target.closest('#lgAdd'))return logDlg(null);if(e.target.closest('#lgAll'))return hobbyView(m);
+    const r=e.target.closest('.lg [data-edit]');if(r){const it=S.items.find(x=>x.id===r.closest('.lg').dataset.id);if(it)logDlg(it)}}}
+function hobbyEdit(m){
+  const L=clone(hobbiesOf(m.id));
+  openDlg(`<form><h3>趣味の一覧</h3><div id="hbr"></div><button type="button" class="ghost sm" id="hbAdd" style="width:max-content">＋ 趣味を追加</button>
+<p class="hint">趣味を消しても、その記録は残ります（趣味名なしになります）。</p>
+<div class="row"><span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="pri">保存</button></div></form>`,d=>{
+    const R=d.querySelector('#hbr');const draw=()=>{R.innerHTML=L.map((h,i)=>`<div class="mrow" data-i="${i}"><input data-k="name" value="${esc(h.name)}" aria-label="趣味の名前"><button type="button" class="x" data-rm aria-label="消す" style="width:44px">×</button></div>`).join('')||'<p class="empty">まだありません。</p>'};draw();
+    R.oninput=e=>{const r=e.target.closest('[data-i]');if(r)L[r.dataset.i].name=e.target.value};
+    R.onclick=e=>{const r=e.target.closest('[data-i]');if(r&&e.target.closest('[data-rm]')){L.splice(+r.dataset.i,1);draw()}};
+    d.querySelector('#hbAdd').onclick=()=>{L.push({id:uid(),mode:m.id,name:''});draw();R.lastElementChild.querySelector('input').focus()};
+    d.querySelector('form').onsubmit=async e=>{e.preventDefault();S.hobbies=(S.hobbies||[]).filter(h=>h.mode!==m.id).concat(L.filter(h=>h.name.trim()).map(h=>({...h,name:h.name.trim()})));await save();dlg.close();renderAll()}})}
+function logDlg(src){
+  const m=src?modeOf(src.mode):hobbyMode();if(!m)return;const H=hobbiesOf(m.id);
+  const l=src?clone(src):{id:uid(),kind:'log',mode:m.id,hobby:hobbyFilter||(H[0]||{}).id||'',lk:'see',title:'',date:ymd(new Date()),time:`${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`,price:0,place:'',geo:null,memo:'',photos:[],files:[],links:[],done:false,only:false};
+  const pend={},removed=[];let rec=null;
+  openDlg(`<form><h3>${src?'記録を直す':'趣味の記録'}</h3>
+<div class="f">趣味<div class="chips">${H.map(h=>`<label><input type="radio" name="hobby" value="${esc(h.id)}" ${l.hobby===h.id?'checked':''}><span></span></label>`).join('')}</div></div>
+<div class="seg">${Object.entries(LK).map(([k,v])=>`<label><input type="radio" name="lk" value="${k}" ${l.lk===k?'checked':''}><span>${v}</span></label>`).join('')}</div>
+<label class="f" id="tl">名前<input name="title" required value="${esc(l.title)}" autocomplete="off"></label>
+<div class="two"><label class="f">日付<input type="date" name="date" value="${esc(l.date)}"></label><label class="f">時間<input type="time" name="time" value="${esc(l.time)}"></label></div>
+<label class="f" id="prF">金額（円）<input type="number" inputmode="numeric" name="price" min="0" value="${l.price||''}"></label>
+<div class="f">場所<div class="qa2"><input class="in" name="place" value="${esc(l.place)}" placeholder="例：多摩川の河川敷" autocomplete="off" aria-label="場所の名前"><button type="button" class="ghost" id="geoB">今いる場所</button></div><p class="hint" id="geoT" style="margin:0"></p></div>
+<div class="f">写真・録音<div id="lgM" class="ph"></div><div class="row">${canRec()?'<button type="button" class="recb" id="recB" style="min-height:44px;font-size:15px;padding:0 16px"><span class="dot"></span><span id="recT">鳴き声などを録音</span></button>':''}<label class="ghost sm file">＋ 写真<input type="file" id="lgP" accept="image/*" multiple hidden></label><label class="ghost sm file">＋ 録音ファイル<input type="file" id="lgA" accept="audio/*" capture hidden></label></div></div>
+<label class="f">メモ<textarea name="memo" rows="3">${esc(l.memo)}</textarea></label>
+<div class="row">${src?'<button type="button" class="danger" id="lgDel">削除</button>':''}<span class="sp"></span><button type="button" class="ghost" data-x>やめる</button><button class="pri">保存</button></div></form>`,d=>{
+    const f=d.querySelector('form');
+    d.querySelectorAll('.chips label').forEach((x,i)=>x.querySelector('span').textContent=H[i].name);
+    const lab=()=>{const k=f.lk.value;d.querySelector('#tl').firstChild.textContent=k==='buy'?'買った物':k==='see'?'見た・聞いたもの（種類など）':'やったこと・行った所';d.querySelector('#prF').hidden=k!=='buy';f.title.placeholder=k==='buy'?'例：α7 IV':k==='see'?'例：カワセミ':'例：早朝の探鳥会'};
+    d.querySelectorAll('[name=lk]').forEach(x=>x.onchange=lab);lab();
+    const geoT=d.querySelector('#geoT');const showGeo=()=>{geoT.innerHTML=l.geo?`位置を記録済み（誤差 約${Math.round(l.geo.acc||0)}m）　<a href="${esc(mapUrl(l.geo))}" target="_blank" rel="noopener">地図で見る</a>　<button type="button" class="ghost sm" id="geoX">外す</button>`:'';const x=d.querySelector('#geoX');if(x)x.onclick=()=>{l.geo=null;showGeo()}};showGeo();
+    d.querySelector('#geoB').onclick=()=>{if(!navigator.geolocation){geoT.textContent='この画面では位置が取れません。場所の名前を入れてください。';return}
+      geoT.textContent='位置を取っています…';navigator.geolocation.getCurrentPosition(p=>{l.geo={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy};showGeo()},
+        ()=>{geoT.textContent=PLATFORM==='claude'?'この画面では位置が取れません（ウェブ版なら取れます）。場所の名前を入れてください。':'位置が取れませんでした。位置情報の許可を確かめてください。'},{enableHighAccuracy:true,timeout:15000})};
+    const urlFor=async x=>pend[x.id]?(urls[x.id]||=URL.createObjectURL(pend[x.id])):await urlOf(x.id);
+    const drawM=async()=>{const box=d.querySelector('#lgM');const all=[...l.photos.map(x=>({...x,g:'photos'})),...l.files.map(x=>({...x,g:'files'}))];
+      box.innerHTML=all.map((x,i)=>x.type.startsWith('audio')?`<span class="fr" style="width:100%"><audio controls preload="metadata" data-i="${i}" style="flex:1;min-width:0"></audio><button type="button" data-rmm="${i}" aria-label="外す">×</button></span>`:`<span class="thumb" data-i="${i}"><button type="button" class="x" data-rmm="${i}" aria-label="外す">×</button></span>`).join('');
+      for(const el of box.querySelectorAll('[data-i]')){const x=all[el.dataset.i],u=await urlFor(x);if(!u)continue;if(el.tagName==='AUDIO')el.src=u;else{const im=document.createElement('img');im.src=u;im.alt='';el.prepend(im)}}
+      box.onclick=e=>{const b=e.target.closest('[data-rmm]');if(!b)return;const x=all[+b.dataset.rmm];l[x.g]=l[x.g].filter(y=>y.id!==x.id);if(pend[x.id])delete pend[x.id];else removed.push(x.id);drawM()}};
+    const addFile=(blob,type,name,g)=>{const id=uid();pend[id]=blob;l[g].push(g==='files'?{id,name,type,size:blob.size}:{id,type});drawM()};
+    d.querySelector('#lgP').onchange=async e=>{for(const fl of e.target.files){const b=await shrink(fl);addFile(b,b.type||fl.type,fl.name,'photos')}e.target.value=''};
+    d.querySelector('#lgA').onchange=e=>{for(const fl of e.target.files)addFile(fl,fl.type||'audio/mp4',fl.name||'録音.m4a','files');e.target.value=''};
+    const rb=d.querySelector('#recB');if(rb)rb.onclick=async()=>{
+      if(rec){rec.stop();return}
+      try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const mt=window.MediaRecorder.isTypeSupported('audio/mp4')?'audio/mp4':'audio/webm';
+        rec=new MediaRecorder(st,{mimeType:mt});const ch=[];const t0=Date.now();
+        rec.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+        rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());rb.classList.remove('on');d.querySelector('#recT').textContent='鳴き声などを録音';rec=null;
+          const n=new Date();addFile(new Blob(ch,{type:mt}),mt,`録音 ${n.getMonth()+1}-${n.getDate()} ${pad(n.getHours())}${pad(n.getMinutes())}.${mt.includes('mp4')?'m4a':'webm'}`,'files')};
+        rec.start();rb.classList.add('on');const tick=()=>{if(!rec)return;const s2=Math.round((Date.now()-t0)/1000);d.querySelector('#recT').textContent=`録音中 ${Math.floor(s2/60)}:${pad(s2%60)}（押して止める）`;setTimeout(tick,500)};tick()}
+      catch(err){toast('マイクが使えません。許可を確かめてください')}};
+    dlg.addEventListener('close',()=>{if(rec)rec.stop()},{once:true});
+    const del=d.querySelector('#lgDel');if(del)del.onclick=async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='本当に削除する';return}
+      for(const x of [...l.photos,...l.files])await del_('photos',x.id);S.items=S.items.filter(x=>x.id!==l.id);await save();dlg.close();renderAll();toast('削除しました')};
+    f.onsubmit=async e=>{e.preventDefault();if(rec){toast('録音を止めてから保存してください');return}const fd=new FormData(f);
+      Object.assign(l,{hobby:fd.get('hobby')||'',lk:fd.get('lk'),title:fd.get('title').trim(),date:fd.get('date')||ymd(new Date()),time:fd.get('time')||'',price:fd.get('lk')==='buy'?Math.max(0,+fd.get('price')||0):0,place:fd.get('place').trim(),memo:fd.get('memo')});
+      for(const id in pend)await put('photos',id,pend[id]);for(const id of removed)await del_('photos',id);
+      const i=S.items.findIndex(x=>x.id===l.id);if(i<0)S.items.push(l);else S.items[i]=l;await save();dlg.close();renderAll();toast('記録しました')};
+    drawM()})}
+const del_=(st,k)=>del(st,k);
+function hobbyView(m){
+  const B=resetBig(),hid=hobbyFilter,L=logsOf(m.id,hid);B.className='';B.style.setProperty('--c',m.color);
+  const buys=L.filter(l=>l.lk==='buy'),sees=L.filter(l=>l.lk==='see'),total=buys.reduce((a,l)=>a+(+l.price||0),0);
+  const kinds={};for(const l of sees){const k=l.title;(kinds[k]||=[]).push(l)}
+  const K=Object.entries(kinds).sort((a,b)=>b[1].length-a[1].length);
+  const months={};for(const l of L)(months[l.date.slice(0,7)]||=[]).push(l);
+  B.innerHTML=`<div class="bh">${icon('camera')}<span class="fn"></span><button type="button" class="x" id="bx" aria-label="閉じる">×</button></div>
+<div class="fv my"><div class="res"><div class="row3"><span>記録<b>${L.length}件</b></span><span>買った合計<b>${yen(total)}</b></span><span>見た・聞いた<b>${K.length}種類</b></span></div></div>
+${K.length?`<div><div class="lbl">見た・聞いた種類（多い順）</div><table class="kt"><tbody>${K.map(([k,a])=>`<tr><td>${esc(k)}</td><td class="num">${a.length}回</td><td class="num">初めて ${md(a[a.length-1].date)}</td></tr>`).join('')}</tbody></table></div>`:''}
+${buys.length?`<div><div class="lbl">買った物（高い順）</div><table class="kt"><tbody>${[...buys].sort((a,b)=>b.price-a.price).map(l=>`<tr><td>${esc(l.title)}</td><td class="num">${yen(l.price)}</td><td class="num">${md(l.date)}</td></tr>`).join('')}</tbody></table></div>`:''}
+<div><div class="lbl">すべての記録</div>${Object.entries(months).map(([k,a])=>`<h4 style="margin:12px 0 4px">${+k.slice(0,4)}年${+k.slice(5)}月</h4>${a.map(logRow).join('')}`).join('')||'<p class="empty">まだありません。</p>'}</div></div>`;
+  B.querySelector('.fn').textContent=`${hid?hobbyName(hid):'趣味'}の記録・まとめ`;
+  B.hidden=false;B.querySelector('#bx').onclick=closeBig;
+  B.querySelector('.fv').onclick=e=>{const r=e.target.closest('.lg [data-edit]');if(r){const it=S.items.find(x=>x.id===r.closest('.lg').dataset.id);if(it){closeBig();logDlg(it)}}}}
+
 /* ファイルを開く */
+
 
 
 
@@ -892,8 +1000,8 @@ function settings(){
   const ms=clone(S.modes),secV=view==='secret';
   const row=(m,i)=>{const lk=isLocked(m)&&!unlocked.has(m.id)&&!m._new;
     return `<div class="mrow" data-i="${i}" style="--c:${esc(m.color)}">${lk?`<span class="tag">${icon('lock','ics')}${esc(m.name)}</span><span class="hint">このモードを開いてから変更できます</span>`:
-    `<input type="color" data-k="color" value="${esc(m.color)}" aria-label="色"><input data-k="name" value="${esc(m.name)}" aria-label="名前"><details class="icp"><summary aria-label="アイコン">${icon(m.icon)}</summary><div>${PICK.map(k=>`<button type="button" data-ic="${k}" class="${k===m.icon?'on':''}" aria-label="${k}">${icon(k)}</button>`).join('')}</div></details><label class="ck"><input type="checkbox" data-k="lock" ${m.lock?'checked':''}>鍵</label><label class="ck"><input type="checkbox" data-k="money" ${feat(m,'money')?'checked':''}>会計</label><label class="ck"><input type="checkbox" data-k="min" ${feat(m,'min')?'checked':''}>議事録</label><label class="ck"><input type="checkbox" data-k="fight" ${feat(m,'fight')?'checked':''}>ケンカ</label><label class="ck"><input type="checkbox" data-k="olist" ${feat(m,'olist')?'checked':''}>推しリスト</label><button type="button" class="x" data-dm aria-label="モードを消す" style="width:44px">×</button><input type="password" data-k="pw" value="${esc(m._pw||'')}" placeholder="${m.h?'パスワードを変えるときだけ入力':'このモードのパスワード'}" ${m.lock?'':'hidden'} autocomplete="new-password" aria-label="パスワード">`}</div>`};
-  openDlg(`<form><h3>設定</h3><h4>モード</h4><p class="hint">色・名前・アイコンを変えられます。「鍵」を付けると、開くときにパスワードが必要になります。「会計」「議事録」「ケンカ」「推しリスト」のチェックを外すと、そのモードの予定にボタンが出なくなります（入力済みの予定には出ます）。</p><div id="mrows"></div><button type="button" class="ghost sm" id="addM" style="width:max-content">＋ モードを追加</button>
+    `<input type="color" data-k="color" value="${esc(m.color)}" aria-label="色"><input data-k="name" value="${esc(m.name)}" aria-label="名前"><details class="icp"><summary aria-label="アイコン">${icon(m.icon)}</summary><div>${PICK.map(k=>`<button type="button" data-ic="${k}" class="${k===m.icon?'on':''}" aria-label="${k}">${icon(k)}</button>`).join('')}</div></details><label class="ck"><input type="checkbox" data-k="lock" ${m.lock?'checked':''}>鍵</label><label class="ck"><input type="checkbox" data-k="money" ${feat(m,'money')?'checked':''}>会計</label><label class="ck"><input type="checkbox" data-k="min" ${feat(m,'min')?'checked':''}>議事録</label><label class="ck"><input type="checkbox" data-k="fight" ${feat(m,'fight')?'checked':''}>ケンカ</label><label class="ck"><input type="checkbox" data-k="olist" ${feat(m,'olist')?'checked':''}>推しリスト</label><label class="ck"><input type="checkbox" data-k="hobby" ${feat(m,'hobby')?'checked':''}>趣味</label><button type="button" class="x" data-dm aria-label="モードを消す" style="width:44px">×</button><input type="password" data-k="pw" value="${esc(m._pw||'')}" placeholder="${m.h?'パスワードを変えるときだけ入力':'このモードのパスワード'}" ${m.lock?'':'hidden'} autocomplete="new-password" aria-label="パスワード">`}</div>`};
+  openDlg(`<form><h3>設定</h3><h4>モード</h4><p class="hint">色・名前・アイコンを変えられます。「鍵」を付けると、開くときにパスワードが必要になります。「会計」「議事録」「ケンカ」「推しリスト」「趣味」のチェックを外すと、そのモードの予定にボタンが出なくなります（入力済みの予定には出ます）。</p><div id="mrows"></div><button type="button" class="ghost sm" id="addM" style="width:max-content">＋ モードを追加</button>
 <h4>自動ロック</h4><label class="f">鍵付きのモードを自動で閉じるまで<select name="auto">${[1,3,5,15].map(n=>`<option value="${n}" ${S.auto===n?'selected':''}>${n}分 操作しなかったら</option>`).join('')}</select></label><p class="hint">アプリを裏に回したときは、すぐに閉じます。</p>
 ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（変えるときだけ）<input type="password" name="sp" autocomplete="new-password"></label><label class="f">新しいダミーパスワード（変えるときだけ）<input type="password" name="dp" autocomplete="new-password"></label>`:'<p class="hint">シークレットは、左上のロゴを素早く5回タップすると開きます。</p>'}
 <h4>カレンダーの読み込み</h4><p class="hint">Googleカレンダーなどから書き出した .ics ファイルの予定を入れられます。</p><label class="ghost sm file">.ics ファイルを選ぶ<input type="file" id="icsIn" accept=".ics,text/calendar" hidden></label>
@@ -905,7 +1013,7 @@ ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（�
     const draw=()=>R.innerHTML=ms.map(row).join('');draw();
     R.oninput=e=>{const t=e.target,r=t.closest('.mrow');if(!r||!t.dataset.k)return;const m=ms[r.dataset.i];
       if(t.dataset.k==='lock'){m.lock=t.checked;draw();if(m.lock)R.querySelector(`[data-i="${r.dataset.i}"] [data-k=pw]`).focus()}
-      else if(['money','min','fight','olist'].includes(t.dataset.k)){m.feat={money:feat(m,'money'),min:feat(m,'min'),fight:feat(m,'fight'),olist:feat(m,'olist'),[t.dataset.k]:t.checked}}
+      else if(['money','min','fight','olist','hobby'].includes(t.dataset.k)){m.feat={money:feat(m,'money'),min:feat(m,'min'),fight:feat(m,'fight'),olist:feat(m,'olist'),hobby:feat(m,'hobby'),[t.dataset.k]:t.checked}}
       else if(t.dataset.k==='pw')m._pw=t.value;else{m[t.dataset.k]=t.value;if(t.dataset.k==='color')r.style.setProperty('--c',t.value)}};
     R.onclick=e=>{const r=e.target.closest('.mrow');if(!r)return;const i=+r.dataset.i,m=ms[i];
       const ic=e.target.closest('[data-ic]');if(ic){m.icon=ic.dataset.ic;draw();return}
@@ -913,13 +1021,14 @@ ${secV?`<h4>シークレット</h4><label class="f">新しいパスワード（�
     d.querySelector('#addM').onclick=()=>{ms.push({id:uid(),name:'新しいモード',color:'#0ea5a4',icon:'camera',_new:1});draw();R.lastElementChild.querySelector('[data-k=name]').select()};
     d.querySelector('#cp').onclick=async()=>{
       const ok=new Set(S.modes.filter(m=>!isLocked(m)||unlocked.has(m.id)).map(m=>m.id));if(secV){ok.add('secret');ok.add('decoy')}
-      const txt=JSON.stringify({app:'modenote',v:1,modes:S.modes,items:S.items.filter(i=>ok.has(i.mode)),fights:(S.fights||[]).filter(f=>ok.has(f.mode)),oshis:(S.oshis||[]).filter(o=>ok.has(o.mode))});
+      const txt=JSON.stringify({app:'modenote',v:1,modes:S.modes,items:S.items.filter(i=>ok.has(i.mode)),fights:(S.fights||[]).filter(f=>ok.has(f.mode)),oshis:(S.oshis||[]).filter(o=>ok.has(o.mode)),hobbies:(S.hobbies||[]).filter(h=>ok.has(h.mode))});
       bk.hidden=false;bk.value=txt;
       try{await navigator.clipboard.writeText(txt);toast('コピーしました')}catch(err){bk.select();toast('下の文字を選んでコピーしてください')}};
     const rs=d.querySelector('#rs');rs.onclick=async()=>{
       if(!rs.dataset.go){rs.dataset.go=1;bk.hidden=false;bk.value='';bk.placeholder='コピーしたものをここに貼り付けて、もう一度「復元する」';rs.textContent='復元する';bk.focus();return}
       try{const o=JSON.parse(bk.value);if(o.app!=='modenote'&&o.app!=='supermemo')throw 0;
         for(const m of o.modes||[])if(!S.modes.some(x=>x.id===m.id)){S.modes.push(m);ms.push(clone(m))}
+        S.hobbies||=[];for(const x of o.hobbies||[])if(!S.hobbies.some(y=>y.id===x.id))S.hobbies.push(x);
         S.oshis||=[];for(const x of o.oshis||[])if(!S.oshis.some(y=>y.id===x.id))S.oshis.push(x);
         S.fights||=[];for(const f of o.fights||[])if(!S.fights.some(x=>x.id===f.id))S.fights.push(f);
         let n=0;for(const it of o.items||[])if(!S.items.some(x=>x.id===it.id)){it.photos=[];S.items.push(it);n++}
@@ -970,7 +1079,7 @@ for(const id of ['#dayList','#todoList']){const box=$(id);
   box.onchange=e=>{if(e.target.matches('[data-done]'))toggle(e.target)};
   box.onclick=e=>{const it=find(e.target);if(!it)return;
     const fb=e.target.closest('[data-file]');if(fb){const f=it.files?.find(x=>x.id===fb.dataset.file);if(f)openFile(f);return}
-    if(e.target.closest('[data-edit]'))editor(it);else if(e.target.closest('[data-min]'))minutes(it);else if(e.target.closest('[data-money]'))money(it);else if(e.target.closest('[data-ics]'))exportIcs([it],`${(it.title||'予定').replace(/[\\/:*?"<>|]/g,'').slice(0,40)||'予定'}.ics`);else if(e.target.closest('[data-big]'))big(it);else if(e.target.matches('.thumb img'))solo(e.target)}}
+    if(e.target.closest('[data-edit]')){if(it.kind==='log')logDlg(it);else editor(it)}else if(e.target.closest('[data-min]'))minutes(it);else if(e.target.closest('[data-money]'))money(it);else if(e.target.closest('[data-ics]'))exportIcs([it],`${(it.title||'予定').replace(/[\\/:*?"<>|]/g,'').slice(0,40)||'予定'}.ics`);else if(e.target.closest('[data-big]'))big(it);else if(e.target.matches('.thumb img'))solo(e.target)}}
 $('#qa').onsubmit=async e=>{e.preventDefault();const t=e.target.t.value.trim();if(!t)return;
   S.items.push({id:uid(),kind:'todo',mode:defMode(),title:t,date:'',time:'',memo:'',links:[],photos:[],done:false,only:false});e.target.t.value='';await save();renderAll()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#big').hidden)closeBig()});
