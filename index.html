@@ -207,14 +207,14 @@ dialog h3{margin:0;font-size:22px}dialog h4{margin:10px 0 0;font-size:16px}
 .mi button{border:1px solid var(--ln);border-radius:10px;background:transparent}
 .lbl{font-size:14px;color:var(--mu);margin-bottom:6px}
 @media(max-width:600px){.res .row3 b{font-size:16px}.mi{grid-template-columns:minmax(0,1fr) 100px 44px}}
-.fbig{border-radius:16px;padding:16px 18px;color:#fff;display:grid;gap:2px;margin-bottom:10px}
-.fbig.good{background:#16a34a}.fbig.bad{background:#d92d20}.fbig small{font-size:14px}.fbig b{font-size:clamp(34px,5vw,46px);line-height:1.1}.fbig span{font-size:14px}
+.frow1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fbig{flex:1;min-width:150px;border-radius:12px;padding:8px 12px;color:#fff;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.fbig.good{background:#16a34a}.fbig.bad{background:#d92d20}.fbig small{font-size:13px}.fbig b{font-size:20px;line-height:1.2;white-space:nowrap}.fbig span{font-size:13px;opacity:.9}
 .wide{width:100%}
 .frow{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ln);padding:10px 0;min-height:44px}.frow span{font-size:13px;color:var(--mu)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{position:relative}.chips input,.seg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .chips span{display:grid;place-items:center;min-height:40px;padding:0 14px;border:1px solid var(--ln);border-radius:999px;color:var(--ink);font-size:15px}
 .chips input:checked+span{background:var(--m);color:var(--on);border-color:transparent}.chips input:focus-visible+span{outline:3px solid var(--m);outline-offset:2px}
-.fday{font-size:14px;font-weight:700;padding:8px 12px;border-radius:10px;margin-bottom:8px;color:#fff}
+.fday{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;margin:0 6px 8px 0;color:#fff}
 .ochips{display:flex;flex-wrap:wrap;gap:6px}
 .oc{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--c);background:transparent;color:var(--ink);font-size:15px}
 .oc.on{background:var(--c);color:#fff}
@@ -627,8 +627,8 @@ function renderFight(){
   const top=Object.entries(cc).sort((a,b)=>b[1]-a[1])[0];
   const stats=[`今年 ${Y.length}回`,avg!=null&&`平均 ${avg<0.5?'その日のうち':avg.toFixed(1)+'日'}で仲直り`,top&&`一番多い原因：${top[0]}`,Object.keys(wc).length&&`先に謝った：${Object.entries(wc).map(([k,v])=>`${k} ${v}回`).join('、')}`].filter(Boolean).join('・');
   box.innerHTML=`<div class="dh"><h2>ケンカ記録</h2></div>
-${open?`<div class="fbig bad"><small>ケンカ中</small><b>${dd(open.start,today)+1}日目</b><span></span></div><button type="button" class="pri wide" id="fEnd">仲直りした！</button>`
-:`<div class="fbig good"><small>${last?'前回の仲直りから':'ケンカの記録'}</small><b>${last?`${dd(last,today)}日`:'まだなし'}</b><span>${last?'無事故記録 更新中':'このまま記録なしが一番です'}</span></div><button type="button" class="ghost wide" id="fStart">ケンカした…</button>`}
+<div class="frow1">${open?`<div class="fbig bad"><small>ケンカ中</small><b>${dd(open.start,today)+1}日目</b><span></span></div><button type="button" class="pri sm" id="fEnd" style="background:#16a34a;color:#fff">仲直りした！</button>`
+:`<div class="fbig good"><small>${last?'前回の仲直りから':'ケンカの記録'}</small><b>${last?`${dd(last,today)}日`:'まだなし'}</b><span>${last?'無事故記録 更新中':''}</span></div><button type="button" class="ghost sm" id="fStart">ケンカした…</button>`}</div>
 <p class="hint"></p>
 ${L.length?`<details><summary>これまでの記録 ${L.length}件</summary>${[...L].reverse().map(f=>`<button type="button" class="frow" data-fid="${esc(f.id)}"><b>${md(f.start)} → ${f.end?`${md(f.end)}（${span(dd(f.start,f.end))}）`:'ケンカ中'}</b><span>${esc([f.cause,f.who&&`先に謝った：${f.who}`,f.how&&`きっかけ：${f.how}`].filter(Boolean).join('・'))}</span></button>`).join('')}</details>`:''}`;
   box.querySelector('.hint').textContent=stats;if(open)box.querySelector('.fbig span').textContent=open.cause?`原因：${open.cause}`:'';
